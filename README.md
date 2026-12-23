@@ -1,6 +1,6 @@
 # GDTG — Giao diện web giao dịch trung gian
 
-Landing page cho dịch vụ giao dịch trung gian (escrow) **GDTG**, viết bằng HTML, CSS và JavaScript thuần, không cần bước build. Giao diện lấy cảm hứng cấu trúc từ [lowpay.vn](https://lowpay.vn) nhưng được thiết kế lại theo hướng riêng: sổ giao dịch giấy ngà, mực xanh bút bi và con dấu đỏ.
+Landing page cho dịch vụ giao dịch trung gian (escrow) **GDTG**, viết bằng HTML, CSS và JavaScript thuần, không cần bước build. Giao diện lấy cảm hứng cấu trúc từ [lowpay.vn](https://lowpay.vn) nhưng được thiết kế lại theo hướng doanh nghiệp: nền trung tính, màu nhấn xanh dương – navy, kiểu chữ sans-serif và bố cục lưới rõ ràng.
 
 **Xem trước:** https://anuragaming.github.io/gdtg/
 
@@ -16,13 +16,14 @@ Hoặc mở trực tiếp `index.html` bằng trình duyệt.
 
 ## Giao diện đã có
 
-- Hero bất đối xứng với thẻ **Phòng giao dịch** mẫu: số tiền đang giữ, phí, hai bên, tiến độ 4 bước và con dấu đỏ.
+- Hero bất đối xứng với thẻ **Phòng giao dịch** mẫu: số tiền đang giữ, phí, hai bên và tiến độ 4 bước.
+- Dải tin cậy 4 mục: giữ tiền trung gian, thanh toán VietQR, miễn phí dưới 20.000đ, mã phòng 8 ký tự.
 - Quy trình 4 bước: tạo phòng & gửi mã, thanh toán VietQR, bàn giao & kiểm tra, tất toán.
 - Biểu phí dịch vụ và máy tính phí theo giá trị giao dịch (dưới 20.000đ miễn phí; 3.000đ / 5.000đ / 10.000đ / 1%).
 - 5 cam kết: giữ tiền an toàn, xử lý tranh chấp, biên bản đầy đủ, cập nhật tức thời, xác nhận hai chiều.
 - Dialog **Tạo phòng**: chọn vai trò, nhập giá trị, tính phí trực tiếp và sinh mã phòng 8 ký tự (chạy hoàn toàn phía trình duyệt).
 - Dialog **Vào phòng**: nhập mã 8 ký tự, xem phòng mẫu.
-- Dialog thông tin pháp lý, menu di động, nút sao chép mã, focus ring, hỗ trợ `prefers-reduced-motion`.
+- Dải CTA navy, footer 4 cột, dialog thông tin pháp lý, menu di động, nút sao chép mã, focus ring, hỗ trợ `prefers-reduced-motion`.
 - Responsive từ 320px đến desktop; font tự host (không gọi Google Fonts lúc chạy).
 
 ## Lưu ý
@@ -47,19 +48,19 @@ gdtg/
     ├── styles.css          # Token, layout, component, responsive
     ├── app.js              # Máy tính phí, dialog, menu, sao chép
     ├── og.png              # Ảnh chia sẻ 1200×630
-    └── fonts/              # Be Vietnam Pro, Lora, JetBrains Mono (OFL)
+    └── fonts/              # Be Vietnam Pro, JetBrains Mono (OFL)
 ```
 
 ## Hướng thiết kế
 
 - **Sản phẩm:** dịch vụ giữ tiền trung gian cho giao dịch online giữa người mua và người bán tại Việt Nam, thanh toán VietQR.
 - **Tính cách:** điềm tĩnh, rõ ràng, công bằng.
-- **Thế giới:** sổ giao dịch giấy ngà, mực xanh bút bi, con dấu đỏ của người giữ tiền.
-- **Điểm nhấn:** thẻ phòng giao dịch ở hero; bảng cân đối tiền trong mục "Giữ tiền an toàn"; biểu phí kèm máy tính phí.
-- **Chi tiết đặc trưng:** đường chấm dẫn từ nhãn tới con số kiểu hoá đơn/sổ cái, dùng nhất quán ở hero, biểu phí, thẻ cam kết và dialog.
+- **Thế giới:** doanh nghiệp tài chính – công nghệ, nền trung tính lạnh, một màu nhấn xanh dương, các khối dữ liệu có cấu trúc.
+- **Điểm nhấn:** thẻ phòng giao dịch ở hero; bảng cân đối tiền trong mục “Giữ tiền an toàn”; biểu phí kèm máy tính phí; dải CTA navy.
+- **Chi tiết đặc trưng:** lưới 12 cột, thẻ bo góc nhất quán theo vai trò, số liệu dùng `tabular-nums`, mã phòng và mốc thời gian dùng font mono.
 
 ## Ghi công
 
 - Quy trình thiết kế: [**unslop**](https://github.com/heydamir/unslop) của Damir Sokolovsky, giấy phép CC BY 4.0.
-- Font: Be Vietnam Pro, Lora, JetBrains Mono — SIL Open Font License 1.1 (xem `assets/fonts/licenses/`).
+- Font: Be Vietnam Pro, JetBrains Mono — SIL Open Font License 1.1 (xem `assets/fonts/licenses/`).
 - Cấu trúc nội dung và các mốc biểu phí tham khảo từ lowpay.vn; mã nguồn, giao diện và hình ảnh trong repo này được viết mới.

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>GDTG — Giao dịch trung gian an toàn, rõ ràng</title>
   <meta name="description" content="GDTG giữ tiền của người mua cho đến khi người bán giao hàng và người mua xác nhận. Thanh toán VietQR, phí dịch vụ rõ ràng.">
-  <meta name="theme-color" content="#f4efe4">
+  <meta name="theme-color" content="#f8fafc">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="vi_VN">
   <meta property="og:title" content="GDTG — Giữ tiền đến khi hai bên xong việc">
@@ -15,8 +15,8 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://anuragaming.github.io/gdtg/">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="preload" href="assets/fonts/lora-var-vi.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/be-vietnam-pro-400-vi.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/be-vietnam-pro-600-vi.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/styles.css">
 </head>
 <body id="top">
@@ -26,7 +26,7 @@
     <div class="wrap header-inner">
       <a class="brand" href="#top" aria-label="GDTG — về đầu trang">
         <svg class="brand-mark" viewBox="0 0 28 28" aria-hidden="true">
-          <rect x="3.5" y="3.5" width="21" height="21" rx="5" fill="none" stroke="currentColor" stroke-width="1.8" transform="rotate(-4 14 14)"/>
+          <rect x="3.5" y="3.5" width="21" height="21" rx="5" fill="none" stroke="currentColor" stroke-width="1.8"/>
           <path d="M10.5 9.5h-2v9h2M17.5 9.5h2v9h-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
           <circle cx="14" cy="14" r="2" fill="currentColor"/>
         </svg>
@@ -67,20 +67,16 @@
     <section class="hero" aria-labelledby="hero-title">
       <div class="wrap hero-grid">
         <div class="hero-copy">
+          <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>Giao dịch trung gian · Thanh toán VietQR</p>
           <h1 id="hero-title">Giữ tiền đến khi<br>hai bên xong việc</h1>
           <p class="hero-lead">GDTG đứng giữa, giữ tiền của người mua cho đến khi người bán giao hàng và người mua xác nhận. Thanh toán bằng VietQR, phí ghi rõ trước khi chuyển.</p>
           <div class="hero-actions">
             <button class="btn btn-primary btn-lg" type="button" data-open="create">
               Tạo phòng giao dịch
-              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
             </button>
             <button class="btn btn-secondary btn-lg" type="button" data-open="join">Vào phòng bằng mã</button>
           </div>
-          <ul class="hero-facts" aria-label="Thông tin nhanh">
-            <li>Mã phòng 8 ký tự</li>
-            <li>Phí từ 3.000đ</li>
-            <li>Dưới 20.000đ miễn phí</li>
-          </ul>
         </div>
 
         <div class="hero-visual">
@@ -93,18 +89,17 @@
               <span class="status"><span class="status-dot" aria-hidden="true"></span>Đang giữ tiền</span>
             </header>
 
-            <div class="room-sheet">
-              <div class="seal" aria-hidden="true">Đã nhận tiền<span>GDTG giữ</span></div>
-
+            <div class="room-body">
               <div class="room-amount">
                 <span class="meta-label">Số tiền GDTG đang giữ</span>
                 <span class="amount">2.500.000<small>đ</small></span>
+                <span class="amount-sub">Người mua đã thanh toán 2.525.000đ, gồm phí 25.000đ</span>
               </div>
 
               <dl class="ledger room-ledger">
                 <div class="ledger-row"><dt>Người mua thanh toán</dt><i class="leader" aria-hidden="true"></i><dd class="num">2.525.000đ</dd></div>
                 <div class="ledger-row"><dt>Phí dịch vụ (1%)</dt><i class="leader" aria-hidden="true"></i><dd class="num">25.000đ</dd></div>
-                <div class="ledger-row"><dt>Người bán nhận khi tất toán</dt><i class="leader" aria-hidden="true"></i><dd class="num">2.500.000đ</dd></div>
+                <div class="ledger-row"><dt>Người bán nhận</dt><i class="leader" aria-hidden="true"></i><dd class="num">2.500.000đ</dd></div>
               </dl>
 
               <div class="parties">
@@ -115,7 +110,7 @@
                     <span class="party-name">Minh Anh</span>
                   </div>
                 </div>
-                <svg class="party-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+                <svg class="party-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
                 <div class="party">
                   <span class="monogram" aria-hidden="true">HN</span>
                   <div>
@@ -132,7 +127,7 @@
                 </li>
                 <li class="done">
                   <span class="node"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
-                  <span>Đã nhận tiền</span>
+                  <span>Nhận tiền</span>
                 </li>
                 <li class="current" aria-current="step">
                   <span class="node"></span>
@@ -154,18 +149,44 @@
           </article>
         </div>
       </div>
+
+      <div class="trust-strip">
+        <div class="wrap trust-list">
+          <div class="trust-item">
+            <span class="trust-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+            <span>Tiền được giữ trung gian</span>
+          </div>
+          <div class="trust-item">
+            <span class="trust-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/></svg></span>
+            <span>Thanh toán VietQR</span>
+          </div>
+          <div class="trust-item">
+            <span class="trust-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg></span>
+            <span>Miễn phí dưới 20.000đ</span>
+          </div>
+          <div class="trust-item">
+            <span class="trust-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></svg></span>
+            <span>Mã phòng 8 ký tự</span>
+          </div>
+        </div>
+      </div>
     </section>
 
     <section id="quy-trinh" class="section steps" aria-labelledby="steps-title">
       <div class="wrap">
         <div class="section-head">
-          <h2 id="steps-title">Bốn bước,<br>tiền đến đúng người</h2>
+          <h2 id="steps-title">Bốn bước, tiền đến đúng người</h2>
           <p class="section-lead">Từ lúc mở phòng đến lúc tất toán, hai bên nhìn thấy cùng một trạng thái.</p>
         </div>
 
         <ol class="steps-grid">
           <li class="step">
-            <div class="step-top"><span class="step-num">01</span></div>
+            <div class="step-top">
+              <span class="step-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></svg></span>
+              <span class="step-num">01</span>
+            </div>
+            <h3>Tạo phòng &amp; gửi mã</h3>
+            <p>Tạo phòng, nhận mã 8 ký tự rồi gửi cho đối tác.</p>
             <div class="step-art">
               <div class="art-stack">
                 <div class="code-row" aria-hidden="true">
@@ -175,28 +196,34 @@
                 <span class="art-note">Gửi mã cho đối tác</span>
               </div>
             </div>
-            <h3>Tạo phòng &amp; gửi mã</h3>
-            <p>Tạo phòng, nhận mã 8 ký tự rồi gửi cho đối tác.</p>
           </li>
 
           <li class="step">
-            <div class="step-top"><span class="step-num">02</span></div>
+            <div class="step-top">
+              <span class="step-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/></svg></span>
+              <span class="step-num">02</span>
+            </div>
+            <h3>Thanh toán VietQR</h3>
+            <p>Người mua quét mã. Tiền vào tài khoản trung gian và được giữ ở đó.</p>
             <div class="step-art">
               <div class="art-pay">
-                <svg class="qr-svg" viewBox="-1 -1 27 27" aria-hidden="true"><rect x="-1" y="-1" width="27" height="27" fill="#f8f3e8"/><g fill="#1e1a14"><rect x="0" y="0" width="7" height="1"/><rect x="10" y="0" width="1" height="1"/><rect x="12" y="0" width="2" height="1"/><rect x="18" y="0" width="7" height="1"/><rect x="0" y="1" width="1" height="1"/><rect x="6" y="1" width="1" height="1"/><rect x="9" y="1" width="1" height="1"/><rect x="12" y="1" width="1" height="1"/><rect x="18" y="1" width="1" height="1"/><rect x="24" y="1" width="1" height="1"/><rect x="0" y="2" width="1" height="1"/><rect x="2" y="2" width="3" height="1"/><rect x="6" y="2" width="1" height="1"/><rect x="9" y="2" width="2" height="1"/><rect x="12" y="2" width="2" height="1"/><rect x="16" y="2" width="1" height="1"/><rect x="18" y="2" width="1" height="1"/><rect x="20" y="2" width="3" height="1"/><rect x="24" y="2" width="1" height="1"/><rect x="0" y="3" width="1" height="1"/><rect x="2" y="3" width="3" height="1"/><rect x="6" y="3" width="1" height="1"/><rect x="10" y="3" width="1" height="1"/><rect x="12" y="3" width="1" height="1"/><rect x="18" y="3" width="1" height="1"/><rect x="20" y="3" width="3" height="1"/><rect x="24" y="3" width="1" height="1"/><rect x="0" y="4" width="1" height="1"/><rect x="2" y="4" width="3" height="1"/><rect x="6" y="4" width="1" height="1"/><rect x="9" y="4" width="1" height="1"/><rect x="11" y="4" width="1" height="1"/><rect x="14" y="4" width="1" height="1"/><rect x="18" y="4" width="1" height="1"/><rect x="20" y="4" width="3" height="1"/><rect x="24" y="4" width="1" height="1"/><rect x="0" y="5" width="1" height="1"/><rect x="6" y="5" width="1" height="1"/><rect x="11" y="5" width="1" height="1"/><rect x="13" y="5" width="1" height="1"/><rect x="15" y="5" width="2" height="1"/><rect x="18" y="5" width="1" height="1"/><rect x="24" y="5" width="1" height="1"/><rect x="0" y="6" width="7" height="1"/><rect x="8" y="6" width="1" height="1"/><rect x="10" y="6" width="1" height="1"/><rect x="12" y="6" width="1" height="1"/><rect x="14" y="6" width="1" height="1"/><rect x="16" y="6" width="1" height="1"/><rect x="18" y="6" width="7" height="1"/><rect x="10" y="7" width="2" height="1"/><rect x="13" y="7" width="2" height="1"/><rect x="16" y="7" width="1" height="1"/><rect x="0" y="8" width="3" height="1"/><rect x="6" y="8" width="2" height="1"/><rect x="11" y="8" width="2" height="1"/><rect x="16" y="8" width="2" height="1"/><rect x="19" y="8" width="1" height="1"/><rect x="23" y="8" width="1" height="1"/><rect x="2" y="9" width="1" height="1"/><rect x="4" y="9" width="2" height="1"/><rect x="9" y="9" width="1" height="1"/><rect x="12" y="9" width="1" height="1"/><rect x="14" y="9" width="1" height="1"/><rect x="17" y="9" width="2" height="1"/><rect x="20" y="9" width="4" height="1"/><rect x="1" y="10" width="2" height="1"/><rect x="4" y="10" width="1" height="1"/><rect x="6" y="10" width="1" height="1"/><rect x="8" y="10" width="1" height="1"/><rect x="12" y="10" width="2" height="1"/><rect x="15" y="10" width="1" height="1"/><rect x="17" y="10" width="1" height="1"/><rect x="19" y="10" width="1" height="1"/><rect x="21" y="10" width="2" height="1"/><rect x="24" y="10" width="1" height="1"/><rect x="0" y="11" width="6" height="1"/><rect x="7" y="11" width="1" height="1"/><rect x="10" y="11" width="2" height="1"/><rect x="13" y="11" width="1" height="1"/><rect x="16" y="11" width="1" height="1"/><rect x="18" y="11" width="1" height="1"/><rect x="20" y="11" width="1" height="1"/><rect x="23" y="11" width="2" height="1"/><rect x="1" y="12" width="2" height="1"/><rect x="4" y="12" width="3" height="1"/><rect x="8" y="12" width="2" height="1"/><rect x="12" y="12" width="4" height="1"/><rect x="17" y="12" width="3" height="1"/><rect x="21" y="12" width="4" height="1"/><rect x="2" y="13" width="1" height="1"/><rect x="8" y="13" width="2" height="1"/><rect x="13" y="13" width="3" height="1"/><rect x="17" y="13" width="2" height="1"/><rect x="21" y="13" width="4" height="1"/><rect x="0" y="14" width="4" height="1"/><rect x="5" y="14" width="3" height="1"/><rect x="9" y="14" width="1" height="1"/><rect x="17" y="14" width="1" height="1"/><rect x="19" y="14" width="1" height="1"/><rect x="21" y="14" width="4" height="1"/><rect x="0" y="15" width="6" height="1"/><rect x="7" y="15" width="2" height="1"/><rect x="18" y="15" width="1" height="1"/><rect x="21" y="15" width="1" height="1"/><rect x="1" y="16" width="3" height="1"/><rect x="5" y="16" width="2" height="1"/><rect x="10" y="16" width="1" height="1"/><rect x="16" y="16" width="2" height="1"/><rect x="19" y="16" width="3" height="1"/><rect x="9" y="17" width="4" height="1"/><rect x="14" y="17" width="2" height="1"/><rect x="19" y="17" width="2" height="1"/><rect x="24" y="17" width="1" height="1"/><rect x="0" y="18" width="7" height="1"/><rect x="10" y="18" width="3" height="1"/><rect x="14" y="18" width="2" height="1"/><rect x="23" y="18" width="2" height="1"/><rect x="0" y="19" width="1" height="1"/><rect x="6" y="19" width="1" height="1"/><rect x="9" y="19" width="3" height="1"/><rect x="19" y="19" width="2" height="1"/><rect x="22" y="19" width="1" height="1"/><rect x="0" y="20" width="1" height="1"/><rect x="2" y="20" width="3" height="1"/><rect x="6" y="20" width="1" height="1"/><rect x="10" y="20" width="2" height="1"/><rect x="16" y="20" width="1" height="1"/><rect x="18" y="20" width="2" height="1"/><rect x="21" y="20" width="2" height="1"/><rect x="24" y="20" width="1" height="1"/><rect x="0" y="21" width="1" height="1"/><rect x="2" y="21" width="3" height="1"/><rect x="6" y="21" width="1" height="1"/><rect x="10" y="21" width="1" height="1"/><rect x="13" y="21" width="1" height="1"/><rect x="19" y="21" width="1" height="1"/><rect x="24" y="21" width="1" height="1"/><rect x="0" y="22" width="1" height="1"/><rect x="2" y="22" width="3" height="1"/><rect x="6" y="22" width="1" height="1"/><rect x="9" y="22" width="5" height="1"/><rect x="15" y="22" width="1" height="1"/><rect x="17" y="22" width="2" height="1"/><rect x="20" y="22" width="2" height="1"/><rect x="0" y="23" width="1" height="1"/><rect x="6" y="23" width="1" height="1"/><rect x="8" y="23" width="1" height="1"/><rect x="13" y="23" width="1" height="1"/><rect x="16" y="23" width="3" height="1"/><rect x="22" y="23" width="1" height="1"/><rect x="24" y="23" width="1" height="1"/><rect x="0" y="24" width="7" height="1"/><rect x="8" y="24" width="2" height="1"/><rect x="11" y="24" width="1" height="1"/><rect x="14" y="24" width="1" height="1"/><rect x="17" y="24" width="2" height="1"/><rect x="20" y="24" width="1" height="1"/><rect x="23" y="24" width="1" height="1"/></g></svg>
+                <svg class="qr-svg" viewBox="-1 -1 27 27" aria-hidden="true"><rect x="-1" y="-1" width="27" height="27" fill="#ffffff"/><g fill="#0f172a"><rect x="0" y="0" width="7" height="1"/><rect x="10" y="0" width="1" height="1"/><rect x="12" y="0" width="2" height="1"/><rect x="18" y="0" width="7" height="1"/><rect x="0" y="1" width="1" height="1"/><rect x="6" y="1" width="1" height="1"/><rect x="9" y="1" width="1" height="1"/><rect x="12" y="1" width="1" height="1"/><rect x="18" y="1" width="1" height="1"/><rect x="24" y="1" width="1" height="1"/><rect x="0" y="2" width="1" height="1"/><rect x="2" y="2" width="3" height="1"/><rect x="6" y="2" width="1" height="1"/><rect x="9" y="2" width="2" height="1"/><rect x="12" y="2" width="2" height="1"/><rect x="16" y="2" width="1" height="1"/><rect x="18" y="2" width="1" height="1"/><rect x="20" y="2" width="3" height="1"/><rect x="24" y="2" width="1" height="1"/><rect x="0" y="3" width="1" height="1"/><rect x="2" y="3" width="3" height="1"/><rect x="6" y="3" width="1" height="1"/><rect x="10" y="3" width="1" height="1"/><rect x="12" y="3" width="1" height="1"/><rect x="18" y="3" width="1" height="1"/><rect x="20" y="3" width="3" height="1"/><rect x="24" y="3" width="1" height="1"/><rect x="0" y="4" width="1" height="1"/><rect x="2" y="4" width="3" height="1"/><rect x="6" y="4" width="1" height="1"/><rect x="9" y="4" width="1" height="1"/><rect x="11" y="4" width="1" height="1"/><rect x="14" y="4" width="1" height="1"/><rect x="18" y="4" width="1" height="1"/><rect x="20" y="4" width="3" height="1"/><rect x="24" y="4" width="1" height="1"/><rect x="0" y="5" width="1" height="1"/><rect x="6" y="5" width="1" height="1"/><rect x="11" y="5" width="1" height="1"/><rect x="13" y="5" width="1" height="1"/><rect x="15" y="5" width="2" height="1"/><rect x="18" y="5" width="1" height="1"/><rect x="24" y="5" width="1" height="1"/><rect x="0" y="6" width="7" height="1"/><rect x="8" y="6" width="1" height="1"/><rect x="10" y="6" width="1" height="1"/><rect x="12" y="6" width="1" height="1"/><rect x="14" y="6" width="1" height="1"/><rect x="16" y="6" width="1" height="1"/><rect x="18" y="6" width="7" height="1"/><rect x="10" y="7" width="2" height="1"/><rect x="13" y="7" width="2" height="1"/><rect x="16" y="7" width="1" height="1"/><rect x="0" y="8" width="3" height="1"/><rect x="6" y="8" width="2" height="1"/><rect x="11" y="8" width="2" height="1"/><rect x="16" y="8" width="2" height="1"/><rect x="19" y="8" width="1" height="1"/><rect x="23" y="8" width="1" height="1"/><rect x="2" y="9" width="1" height="1"/><rect x="4" y="9" width="2" height="1"/><rect x="9" y="9" width="1" height="1"/><rect x="12" y="9" width="1" height="1"/><rect x="14" y="9" width="1" height="1"/><rect x="17" y="9" width="2" height="1"/><rect x="20" y="9" width="4" height="1"/><rect x="1" y="10" width="2" height="1"/><rect x="4" y="10" width="1" height="1"/><rect x="6" y="10" width="1" height="1"/><rect x="8" y="10" width="1" height="1"/><rect x="12" y="10" width="2" height="1"/><rect x="15" y="10" width="1" height="1"/><rect x="17" y="10" width="1" height="1"/><rect x="19" y="10" width="1" height="1"/><rect x="21" y="10" width="2" height="1"/><rect x="24" y="10" width="1" height="1"/><rect x="0" y="11" width="6" height="1"/><rect x="7" y="11" width="1" height="1"/><rect x="10" y="11" width="2" height="1"/><rect x="13" y="11" width="1" height="1"/><rect x="16" y="11" width="1" height="1"/><rect x="18" y="11" width="1" height="1"/><rect x="20" y="11" width="1" height="1"/><rect x="23" y="11" width="2" height="1"/><rect x="1" y="12" width="2" height="1"/><rect x="4" y="12" width="3" height="1"/><rect x="8" y="12" width="2" height="1"/><rect x="12" y="12" width="4" height="1"/><rect x="17" y="12" width="3" height="1"/><rect x="21" y="12" width="4" height="1"/><rect x="2" y="13" width="1" height="1"/><rect x="8" y="13" width="2" height="1"/><rect x="13" y="13" width="3" height="1"/><rect x="17" y="13" width="2" height="1"/><rect x="21" y="13" width="4" height="1"/><rect x="0" y="14" width="4" height="1"/><rect x="5" y="14" width="3" height="1"/><rect x="9" y="14" width="1" height="1"/><rect x="17" y="14" width="1" height="1"/><rect x="19" y="14" width="1" height="1"/><rect x="21" y="14" width="4" height="1"/><rect x="0" y="15" width="6" height="1"/><rect x="7" y="15" width="2" height="1"/><rect x="18" y="15" width="1" height="1"/><rect x="21" y="15" width="1" height="1"/><rect x="1" y="16" width="3" height="1"/><rect x="5" y="16" width="2" height="1"/><rect x="10" y="16" width="1" height="1"/><rect x="16" y="16" width="2" height="1"/><rect x="19" y="16" width="3" height="1"/><rect x="9" y="17" width="4" height="1"/><rect x="14" y="17" width="2" height="1"/><rect x="19" y="17" width="2" height="1"/><rect x="24" y="17" width="1" height="1"/><rect x="0" y="18" width="7" height="1"/><rect x="10" y="18" width="3" height="1"/><rect x="14" y="18" width="2" height="1"/><rect x="23" y="18" width="2" height="1"/><rect x="0" y="19" width="1" height="1"/><rect x="6" y="19" width="1" height="1"/><rect x="9" y="19" width="3" height="1"/><rect x="19" y="19" width="2" height="1"/><rect x="22" y="19" width="1" height="1"/><rect x="0" y="20" width="1" height="1"/><rect x="2" y="20" width="3" height="1"/><rect x="6" y="20" width="1" height="1"/><rect x="10" y="20" width="2" height="1"/><rect x="16" y="20" width="1" height="1"/><rect x="18" y="20" width="2" height="1"/><rect x="21" y="20" width="2" height="1"/><rect x="24" y="20" width="1" height="1"/><rect x="0" y="21" width="1" height="1"/><rect x="2" y="21" width="3" height="1"/><rect x="6" y="21" width="1" height="1"/><rect x="10" y="21" width="1" height="1"/><rect x="13" y="21" width="1" height="1"/><rect x="19" y="21" width="1" height="1"/><rect x="24" y="21" width="1" height="1"/><rect x="0" y="22" width="1" height="1"/><rect x="2" y="22" width="3" height="1"/><rect x="6" y="22" width="1" height="1"/><rect x="9" y="22" width="5" height="1"/><rect x="15" y="22" width="1" height="1"/><rect x="17" y="22" width="2" height="1"/><rect x="20" y="22" width="2" height="1"/><rect x="0" y="23" width="1" height="1"/><rect x="6" y="23" width="1" height="1"/><rect x="8" y="23" width="1" height="1"/><rect x="13" y="23" width="1" height="1"/><rect x="16" y="23" width="3" height="1"/><rect x="22" y="23" width="1" height="1"/><rect x="24" y="23" width="1" height="1"/><rect x="0" y="24" width="7" height="1"/><rect x="8" y="24" width="2" height="1"/><rect x="11" y="24" width="1" height="1"/><rect x="14" y="24" width="1" height="1"/><rect x="17" y="24" width="2" height="1"/><rect x="20" y="24" width="1" height="1"/><rect x="23" y="24" width="1" height="1"/></g></svg>
                 <div class="art-pay-info">
                   <span class="art-caption">Người mua thanh toán</span>
-                  <span class="num art-amount">2.525.000đ</span>
+                  <span class="art-amount num">2.525.000đ</span>
                   <span class="art-sub">Gồm 2.500.000đ và phí 25.000đ</span>
                 </div>
               </div>
             </div>
-            <h3>Thanh toán VietQR</h3>
-            <p>Người mua quét mã. Tiền vào tài khoản trung gian và được giữ ở đó.</p>
           </li>
 
           <li class="step">
-            <div class="step-top"><span class="step-num">03</span></div>
+            <div class="step-top">
+              <span class="step-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 16 2 2 4-4"/><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"/><path d="m7.5 4.27 9 5.15"/><polyline points="3.29 7 12 12 20.71 7"/><line x1="12" x2="12" y1="22" y2="12"/></svg></span>
+              <span class="step-num">03</span>
+            </div>
+            <h3>Bàn giao &amp; kiểm tra</h3>
+            <p>Người bán giao hàng. Người mua kiểm tra theo mô tả trong phòng.</p>
             <div class="step-art">
               <ul class="check-list" aria-hidden="true">
                 <li class="is-done">
@@ -209,34 +236,39 @@
                 </li>
               </ul>
             </div>
-            <h3>Bàn giao &amp; kiểm tra</h3>
-            <p>Người bán giao hàng. Người mua kiểm tra theo mô tả trong phòng.</p>
           </li>
 
           <li class="step">
-            <div class="step-top"><span class="step-num">04</span></div>
-            <div class="step-art">
-              <div class="art-payout">
-                <span class="art-caption">Chuyển cho người bán</span>
-                <span class="num art-amount">2.500.000đ</span>
-                <span class="seal seal-mini" aria-hidden="true">Đã tất toán</span>
-              </div>
+            <div class="step-top">
+              <span class="step-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg></span>
+              <span class="step-num">04</span>
             </div>
             <h3>Tất toán cho người bán</h3>
             <p>Người mua xác nhận hoàn tất, GDTG chuyển tiền cho người bán.</p>
+            <div class="step-art">
+              <div class="art-payout">
+                <span class="art-caption">Chuyển cho người bán</span>
+                <span class="art-amount num">2.500.000đ</span>
+                <span class="done-chip"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Đã tất toán</span>
+              </div>
+            </div>
           </li>
         </ol>
       </div>
     </section>
 
-    <section id="bieu-phi" class="section fees" aria-labelledby="fees-title">
+    <section id="bieu-phi" class="section section-alt fees" aria-labelledby="fees-title">
       <div class="wrap fees-grid">
         <div class="fees-intro">
           <h2 id="fees-title">Phí dịch vụ<br>rõ từng đồng</h2>
           <p class="section-lead">Người mua trả phí khi thanh toán, cộng vào số tiền chuyển. Dưới 20.000đ, GDTG không thu phí.</p>
+          <ul class="fees-points">
+            <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Không phí ẩn, không trừ vào tiền của người bán</li>
+            <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Phí hiển thị trước khi tạo phòng</li>
+          </ul>
         </div>
 
-        <div class="sheet fee-card">
+        <div class="fee-card">
           <div class="fee-card-head">
             <h3>Biểu phí dịch vụ</h3>
             <span class="meta">Đơn vị: đồng</span>
@@ -287,7 +319,10 @@
 
         <div class="why-grid">
           <article class="why-card why-a">
-            <span class="card-index">01</span>
+            <div class="why-head">
+              <span class="why-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></span>
+              <span class="card-index">01</span>
+            </div>
             <h3>Giữ tiền an toàn</h3>
             <p>Chỉ tất toán khi người mua hài lòng với sản phẩm được giao.</p>
             <div class="mini-ledger" aria-hidden="true">
@@ -298,7 +333,10 @@
           </article>
 
           <article class="why-card why-b">
-            <span class="card-index">02</span>
+            <div class="why-head">
+              <span class="why-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg></span>
+              <span class="card-index">02</span>
+            </div>
             <h3>Xử lý tranh chấp</h3>
             <p>GDTG đối chiếu lịch sử giao dịch của phòng để phân xử giữa hai bên.</p>
             <ol class="dispute-flow" aria-hidden="true">
@@ -309,7 +347,10 @@
           </article>
 
           <article class="why-card why-c">
-            <span class="card-index">03</span>
+            <div class="why-head">
+              <span class="why-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg></span>
+              <span class="card-index">03</span>
+            </div>
             <h3>Biên bản đầy đủ</h3>
             <p>Dễ dàng lưu trữ và xuất biên bản giao dịch chi tiết.</p>
             <ol class="log-list" aria-hidden="true">
@@ -321,7 +362,10 @@
           </article>
 
           <article class="why-card why-d">
-            <span class="card-index">04</span>
+            <div class="why-head">
+              <span class="why-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></span>
+              <span class="card-index">04</span>
+            </div>
             <h3>Cập nhật tức thời</h3>
             <p>Mọi thay đổi trong phòng hiển thị minh bạch cho cả hai bên.</p>
             <div class="sync" aria-hidden="true">
@@ -337,7 +381,10 @@
           </article>
 
           <article class="why-card why-e">
-            <span class="card-index">05</span>
+            <div class="why-head">
+              <span class="why-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/></svg></span>
+              <span class="card-index">05</span>
+            </div>
             <h3>Xác nhận hai chiều</h3>
             <p>Người mua xác nhận, tiền mới về người bán.</p>
             <div class="confirm-box" aria-hidden="true">
@@ -359,15 +406,15 @@
       <div class="wrap">
         <div class="cta-band">
           <div class="cta-copy">
-            <h2 id="cta-title">Giao dịch an toàn<br>trong vài phút</h2>
+            <h2 id="cta-title">Giao dịch an toàn trong vài phút</h2>
             <p>Tạo phòng, gửi mã 8 ký tự cho đối tác, phần còn lại để GDTG lo.</p>
           </div>
           <div class="cta-actions">
-            <button class="btn btn-primary btn-lg" type="button" data-open="create">
+            <button class="btn btn-invert btn-lg" type="button" data-open="create">
               Tạo phòng
-              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
             </button>
-            <button class="btn btn-secondary btn-lg" type="button" data-open="join">Vào phòng</button>
+            <button class="btn btn-outline-invert btn-lg" type="button" data-open="join">Vào phòng</button>
           </div>
         </div>
       </div>
@@ -379,7 +426,7 @@
       <div class="footer-brand">
         <a class="brand" href="#top" aria-label="GDTG — về đầu trang">
           <svg class="brand-mark" viewBox="0 0 28 28" aria-hidden="true">
-            <rect x="3.5" y="3.5" width="21" height="21" rx="5" fill="none" stroke="currentColor" stroke-width="1.8" transform="rotate(-4 14 14)"/>
+            <rect x="3.5" y="3.5" width="21" height="21" rx="5" fill="none" stroke="currentColor" stroke-width="1.8"/>
             <path d="M10.5 9.5h-2v9h2M17.5 9.5h2v9h-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
             <circle cx="14" cy="14" r="2" fill="currentColor"/>
           </svg>
