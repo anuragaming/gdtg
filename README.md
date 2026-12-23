@@ -24,6 +24,7 @@ Hoặc mở trực tiếp `index.html` bằng trình duyệt.
 - Dialog **Tạo phòng**: chọn vai trò, nhập giá trị, tính phí trực tiếp và sinh mã phòng 8 ký tự (chạy hoàn toàn phía trình duyệt).
 - Dialog **Vào phòng**: nhập mã 8 ký tự, xem phòng mẫu.
 - Dải CTA navy, footer 4 cột, dialog thông tin pháp lý, menu di động, nút sao chép mã, focus ring, hỗ trợ `prefers-reduced-motion`.
+- Hiệu ứng chuyển động nhẹ chỉ dùng `transform`/`opacity`: nội dung hiện dần khi cuộn tới, thanh tiến trình đọc trang, số tiền hero chạy một lần, thẻ phòng nghiêng rất nhẹ theo chuột trên desktop; pulse trạng thái tự tạm dừng khi thẻ ra khỏi màn hình và toàn bộ hiệu ứng tự tắt ở chế độ `prefers-reduced-motion`.
 - Responsive từ 320px đến desktop; font tự host (không gọi Google Fonts lúc chạy).
 
 ## Lưu ý

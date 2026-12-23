@@ -3,6 +3,176 @@
 
   const numberFormat = new Intl.NumberFormat("vi-VN");
   const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* Scroll reveal — one-time, IntersectionObserver, transform/opacity only */
+
+  const revealItems = Array.from(document.querySelectorAll("[data-reveal]"));
+  if (revealItems.length) {
+    revealItems.forEach((item) => {
+      const parent = item.parentElement;
+      if (!parent) return;
+      const group = Array.from(parent.children).filter((child) => child.hasAttribute("data-reveal"));
+      const index = group.indexOf(item);
+      if (index > 0) item.style.setProperty("--reveal-delay", `${Math.min(index * 70, 280)}ms`);
+    });
+
+    if ("IntersectionObserver" in window && !reduceMotion) {
+      document.documentElement.classList.add("reveal-ready");
+      const revealObserver = new IntersectionObserver((entries, observer) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add("in-view");
+          observer.unobserve(entry.target);
+        });
+      }, { rootMargin: "0px 0px -8% 0px", threshold: 0.12 });
+      revealItems.forEach((item) => revealObserver.observe(item));
+    } else {
+      revealItems.forEach((item) => item.classList.add("in-view"));
+    }
+  }
+
+  /* Header scroll state and top progress bar */
+
+  const siteHeader = document.querySelector(".site-header");
+  const progressBar = document.querySelector(".scroll-progress");
+  let scrollMax = 1;
+  let scrollRaf = 0;
+
+  const measureScroll = () => {
+    scrollMax = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+  };
+
+  const updateScrollUi = () => {
+    scrollRaf = 0;
+    const y = window.scrollY || window.pageYOffset || 0;
+    if (siteHeader) siteHeader.classList.toggle("is-scrolled", y > 8);
+    if (progressBar) {
+      const ratio = Math.min(1, Math.max(0, y / scrollMax));
+      progressBar.style.transform = `scaleX(${ratio.toFixed(4)})`;
+    }
+  };
+
+  const requestScrollUi = () => {
+    if (!scrollRaf) scrollRaf = requestAnimationFrame(updateScrollUi);
+  };
+
+  measureScroll();
+  updateScrollUi();
+  window.addEventListener("scroll", requestScrollUi, { passive: true });
+  window.addEventListener("resize", () => {
+    measureScroll();
+    requestScrollUi();
+  }, { passive: true });
+  window.addEventListener("load", () => {
+    measureScroll();
+    requestScrollUi();
+  });
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => {
+      measureScroll();
+      requestScrollUi();
+    });
+  }
+
+  /* Subtle pointer tilt on the room preview card */
+
+  const heroVisual = document.querySelector(".hero-visual");
+  const roomCard = heroVisual ? heroVisual.querySelector(".room-card") : null;
+
+  if (heroVisual && roomCard && !reduceMotion && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+    let tiltRaf = 0;
+    let tiltX = 0;
+    let tiltY = 0;
+    let bounds = null;
+
+    const applyTilt = () => {
+      tiltRaf = 0;
+      roomCard.classList.add("is-tilting");
+      roomCard.style.transform = `perspective(1200px) rotateX(${tiltY.toFixed(2)}deg) rotateY(${tiltX.toFixed(2)}deg)`;
+    };
+
+    heroVisual.addEventListener("pointerenter", () => {
+      bounds = heroVisual.getBoundingClientRect();
+    });
+
+    heroVisual.addEventListener("pointermove", (event) => {
+      if (event.pointerType === "touch") return;
+      if (!bounds) bounds = heroVisual.getBoundingClientRect();
+      tiltX = ((event.clientX - bounds.left) / bounds.width - 0.5) * 4;
+      tiltY = ((event.clientY - bounds.top) / bounds.height - 0.5) * -4;
+      if (!tiltRaf) tiltRaf = requestAnimationFrame(applyTilt);
+    });
+
+    const resetTilt = () => {
+      bounds = null;
+      if (tiltRaf) {
+        cancelAnimationFrame(tiltRaf);
+        tiltRaf = 0;
+      }
+      roomCard.classList.remove("is-tilting");
+      roomCard.style.transform = "";
+    };
+
+    heroVisual.addEventListener("pointerleave", resetTilt);
+    heroVisual.addEventListener("pointercancel", resetTilt);
+    window.addEventListener("scroll", () => {
+      bounds = null;
+    }, { passive: true });
+  }
+
+  /* One-time hero amount count-up */
+
+  const heroAmount = document.querySelector(".room-amount .amount");
+  const amountNode = heroAmount && heroAmount.firstChild;
+  if (amountNode && amountNode.nodeType === 3 && !reduceMotion) {
+    const targetAmount = Number(heroAmount.textContent.replace(/\D/g, "")) || 0;
+    if (targetAmount > 0) {
+      const countDelay = 180;
+      const countDuration = 760;
+      const startAt = performance.now() + countDelay;
+      let countRaf = 0;
+      let countDone = false;
+
+      const finishAmount = () => {
+        if (countDone) return;
+        countDone = true;
+        if (countRaf) cancelAnimationFrame(countRaf);
+        amountNode.nodeValue = numberFormat.format(targetAmount);
+      };
+
+      const paintAmount = (now) => {
+        if (countDone) return;
+        const progress = Math.min(1, Math.max(0, (now - startAt) / countDuration));
+        const eased = 1 - Math.pow(1 - progress, 3);
+        amountNode.nodeValue = numberFormat.format(Math.round(targetAmount * eased));
+        if (progress < 1) {
+          countRaf = requestAnimationFrame(paintAmount);
+        } else {
+          finishAmount();
+        }
+      };
+
+      amountNode.nodeValue = "0";
+      countRaf = requestAnimationFrame(paintAmount);
+      /* Safety net if requestAnimationFrame is throttled or paused */
+      window.setTimeout(finishAmount, countDelay + countDuration + 400);
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) finishAmount();
+      });
+    }
+  }
+
+  /* Pause looping pulse effects when the preview card leaves the viewport */
+
+  if (roomCard && "IntersectionObserver" in window) {
+    const cardObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        roomCard.classList.toggle("is-offscreen", !entry.isIntersecting);
+      });
+    }, { threshold: 0.01 });
+    cardObserver.observe(roomCard);
+  }
 
   const formatVnd = (value) => `${numberFormat.format(Math.round(value))}đ`;
   const onlyDigits = (value) => value.replace(/\D/g, "");
@@ -73,13 +243,37 @@
   const calcTotalEl = document.getElementById("calc-total");
   const calcNetEl = document.getElementById("calc-net");
 
+  const pulseValue = (el) => {
+    if (reduceMotion || !el || typeof el.animate !== "function") return;
+    el.animate(
+      [
+        { opacity: 0.45, transform: "translateY(2px)" },
+        { opacity: 1, transform: "translateY(0)" }
+      ],
+      { duration: 200, easing: "cubic-bezier(0.2, 0, 0, 1)" }
+    );
+  };
+
+  let lastCalc = null;
+
   function updateCalculator() {
     if (!calcAmount) return;
     const amount = parseVnd(calcAmount.value);
     const fee = calcFee(amount);
-    calcFeeEl.textContent = formatVnd(fee);
-    calcTotalEl.textContent = formatVnd(amount + fee);
-    calcNetEl.textContent = formatVnd(amount);
+    const next = {
+      fee: formatVnd(fee),
+      total: formatVnd(amount + fee),
+      net: formatVnd(amount)
+    };
+    if (lastCalc) {
+      if (lastCalc.fee !== next.fee) pulseValue(calcFeeEl);
+      if (lastCalc.total !== next.total) pulseValue(calcTotalEl);
+      if (lastCalc.net !== next.net) pulseValue(calcNetEl);
+    }
+    calcFeeEl.textContent = next.fee;
+    calcTotalEl.textContent = next.total;
+    calcNetEl.textContent = next.net;
+    lastCalc = next;
   }
 
   if (calcAmount) {

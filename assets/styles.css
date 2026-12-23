@@ -318,6 +318,21 @@ svg {
   background: var(--accent-soft);
 }
 
+@keyframes check-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.icon-btn.is-copied .icon {
+  animation: check-pop 240ms var(--ease) both;
+}
+
 .link-btn {
   padding: 0;
   border: 0;
@@ -1723,8 +1738,21 @@ svg {
   background: rgba(15, 23, 42, 0.5);
 }
 
+.dialog[open]::backdrop {
+  animation: backdrop-in 200ms var(--ease) both;
+}
+
 .dialog[open] .dialog-inner {
   animation: dialog-in 220ms var(--ease) both;
+}
+
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes dialog-in {
@@ -2078,7 +2106,9 @@ svg {
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
   }
 }
 
@@ -2362,4 +2392,354 @@ svg {
 html:has(dialog[open]),
 html:has(body.menu-open) {
   overflow: hidden;
+}
+
+/* Motion & effects — only transform/opacity animations and lightweight transitions */
+
+.scroll-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--accent);
+  pointer-events: none;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  will-change: transform;
+}
+
+.site-header {
+  transition: box-shadow 200ms var(--ease);
+}
+
+.site-header.is-scrolled {
+  box-shadow: 0 12px 32px -24px rgba(15, 23, 42, 0.5);
+}
+
+/* Hero blueprint grid backdrop */
+
+.hero {
+  position: relative;
+  isolation: isolate;
+}
+
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-image:
+    linear-gradient(to right, rgba(15, 23, 42, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.045) 1px, transparent 1px);
+  background-size: 56px 56px;
+  -webkit-mask-image: radial-gradient(ellipse 68% 72% at 68% 44%, #000 8%, transparent 72%);
+  mask-image: radial-gradient(ellipse 68% 72% at 68% 44%, #000 8%, transparent 72%);
+  pointer-events: none;
+}
+
+.hero-grid,
+.trust-strip {
+  position: relative;
+  z-index: 1;
+}
+
+/* Buttons and nav */
+
+.btn {
+  transition: background-color 160ms var(--ease), border-color 160ms var(--ease), color 160ms var(--ease), transform 180ms var(--ease), box-shadow 180ms var(--ease);
+}
+
+.btn .icon {
+  transition: transform 200ms var(--ease);
+}
+
+@media (hover: hover) {
+  .btn:hover {
+    transform: translateY(-1px);
+  }
+
+  .btn-primary:hover {
+    box-shadow: 0 8px 18px -10px rgba(29, 78, 216, 0.55);
+  }
+
+  .btn:hover .icon {
+    transform: translateX(3px);
+  }
+}
+
+.btn:active {
+  transform: translateY(0) scale(0.97);
+}
+
+.icon-btn {
+  transition: background-color 160ms var(--ease), color 160ms var(--ease), border-color 160ms var(--ease), transform 140ms var(--ease);
+}
+
+.icon-btn:active {
+  transform: scale(0.92);
+}
+
+.site-nav a {
+  position: relative;
+}
+
+.site-nav a::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 4px;
+  height: 1.5px;
+  border-radius: 2px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 180ms var(--ease);
+}
+
+.site-nav a:hover::after {
+  transform: scaleX(1);
+}
+
+/* Scroll reveal */
+
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .reveal-ready [data-reveal] {
+    opacity: 0;
+  }
+
+  .reveal-ready [data-reveal].in-view {
+    opacity: 1;
+    animation: reveal-up 640ms var(--ease) var(--reveal-delay, 0ms) backwards;
+  }
+}
+
+/* Card and icon micro-interactions */
+
+.room-card.is-tilting {
+  transition: border-color 220ms var(--ease), box-shadow 220ms var(--ease);
+}
+
+.room-card.is-offscreen .status-dot::after,
+.room-card.is-offscreen .room-progress .current .node::before {
+  animation-play-state: paused;
+}
+
+.fee-table tbody tr {
+  transition: background-color 160ms var(--ease);
+}
+
+@media (hover: hover) {
+  .fee-table tbody tr:hover {
+    background: var(--surface-2);
+  }
+}
+
+.step,
+.why-card {
+  transition: transform 220ms var(--ease), border-color 220ms var(--ease), box-shadow 220ms var(--ease);
+}
+
+.step-icon,
+.why-icon {
+  transition: background-color 200ms var(--ease), color 200ms var(--ease), transform 200ms var(--ease);
+}
+
+.room-card {
+  transition: transform 180ms var(--ease), border-color 240ms var(--ease), box-shadow 240ms var(--ease);
+}
+
+@media (hover: hover) {
+  .step:hover {
+    transform: translateY(-4px);
+    border-color: var(--line-strong);
+    box-shadow: 0 18px 38px -24px rgba(15, 23, 42, 0.3);
+  }
+
+  .why-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--line-strong);
+    box-shadow: 0 18px 38px -24px rgba(15, 23, 42, 0.28);
+  }
+
+  .step:hover .step-icon,
+  .why-card:hover .why-icon {
+    background: var(--accent);
+    color: #fff;
+    transform: scale(1.06);
+  }
+
+  .room-card:hover {
+    border-color: var(--line-strong);
+    box-shadow: 0 28px 60px -32px rgba(15, 23, 42, 0.42);
+  }
+
+  .hero-visual:hover .room-card {
+    will-change: transform;
+  }
+}
+
+/* Live status pulse */
+
+.status-dot {
+  position: relative;
+}
+
+.room-progress .current .node {
+  position: relative;
+}
+
+@keyframes ping {
+  0% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  75%,
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .status-dot::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: var(--accent);
+    pointer-events: none;
+    animation: ping 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+  }
+
+  .room-progress .current .node::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border: 1.5px solid var(--accent);
+    border-radius: 50%;
+    pointer-events: none;
+    animation: ping 2.8s cubic-bezier(0, 0, 0.2, 1) 0.4s infinite;
+  }
+}
+
+/* Step 1 room code pop-in */
+
+@keyframes code-pop {
+  from {
+    opacity: 0;
+    transform: translateY(7px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .step.in-view .code-cell {
+    animation: code-pop 420ms var(--ease) both;
+  }
+
+  .step.in-view .code-cell:nth-child(1) { animation-delay: 140ms; }
+  .step.in-view .code-cell:nth-child(2) { animation-delay: 175ms; }
+  .step.in-view .code-cell:nth-child(3) { animation-delay: 210ms; }
+  .step.in-view .code-cell:nth-child(4) { animation-delay: 245ms; }
+  .step.in-view .code-cell:nth-child(5) { animation-delay: 280ms; }
+  .step.in-view .code-cell:nth-child(6) { animation-delay: 315ms; }
+  .step.in-view .code-cell:nth-child(7) { animation-delay: 350ms; }
+  .step.in-view .code-cell:nth-child(8) { animation-delay: 385ms; }
+}
+
+/* Mobile menu entrance */
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mobile-menu:not([hidden]) {
+    animation: menu-in 220ms var(--ease) both;
+  }
+}
+
+@media (max-width: 920px) {
+  .hero::before {
+    background-size: 44px 44px;
+    -webkit-mask-image: radial-gradient(ellipse 92% 58% at 50% 42%, #000 8%, transparent 78%);
+    mask-image: radial-gradient(ellipse 92% 58% at 50% 42%, #000 8%, transparent 78%);
+  }
+}
+
+/* Room progress draw-in */
+
+@keyframes line-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes node-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .room-progress li:not(:first-child)::before {
+    transform-origin: 0 50%;
+    animation: line-grow 420ms var(--ease) both;
+  }
+
+  .room-progress li:nth-child(2)::before { animation-delay: 540ms; }
+  .room-progress li:nth-child(3)::before { animation-delay: 660ms; }
+  .room-progress li:nth-child(4)::before { animation-delay: 780ms; }
+
+  .room-progress .node {
+    animation: node-pop 360ms var(--ease) backwards;
+  }
+
+  .room-progress li:nth-child(1) .node { animation-delay: 280ms; }
+  .room-progress li:nth-child(2) .node { animation-delay: 420ms; }
+  .room-progress li:nth-child(3) .node { animation-delay: 560ms; }
+  .room-progress li:nth-child(4) .node { animation-delay: 700ms; }
+}
+
+@media print {
+  .reveal-ready [data-reveal] {
+    opacity: 1 !important;
+  }
+
+  .reveal-ready [data-reveal].in-view,
+  .status-dot::after,
+  .room-progress .current .node::before {
+    animation: none !important;
+  }
 }
