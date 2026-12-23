@@ -1,0 +1,390 @@
+(() => {
+  "use strict";
+
+  const numberFormat = new Intl.NumberFormat("vi-VN");
+  const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+
+  const formatVnd = (value) => `${numberFormat.format(Math.round(value))}đ`;
+  const onlyDigits = (value) => value.replace(/\D/g, "");
+  const parseVnd = (value) => {
+    const digits = onlyDigits(value);
+    return digits ? Number(digits) : 0;
+  };
+  const formatInput = (value) => {
+    const raw = onlyDigits(value).replace(/^0+(?=\d)/, "");
+    return raw ? numberFormat.format(Number(raw)).replace(/\D/g, ".") : "";
+  };
+
+  function calcFee(amount) {
+    if (!Number.isFinite(amount) || amount <= 0) return 0;
+    if (amount < 20000) return 0;
+    if (amount <= 100000) return 3000;
+    if (amount <= 500000) return 5000;
+    if (amount <= 1000000) return 10000;
+    return Math.round(amount * 0.01);
+  }
+
+  async function copyText(text) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (error) {
+      /* fall through to the legacy path */
+    }
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    let ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } catch (error) {
+      ok = false;
+    }
+    area.remove();
+    return ok;
+  }
+
+  /* Money inputs */
+
+  document.querySelectorAll(".input-money input").forEach((input) => {
+    const initial = input.value ? parseVnd(input.value) : null;
+    if (initial !== null) input.value = formatInput(String(initial));
+    input.addEventListener("input", () => {
+      input.value = formatInput(input.value);
+      const field = input.closest(".field");
+      if (field) {
+        field.classList.remove("has-error");
+        const error = field.querySelector(".field-error");
+        if (error) error.hidden = true;
+      }
+    });
+  });
+
+  /* Fee calculator */
+
+  const calcAmount = document.getElementById("calc-amount");
+  const calcFeeEl = document.getElementById("calc-fee");
+  const calcTotalEl = document.getElementById("calc-total");
+  const calcNetEl = document.getElementById("calc-net");
+
+  function updateCalculator() {
+    if (!calcAmount) return;
+    const amount = parseVnd(calcAmount.value);
+    const fee = calcFee(amount);
+    calcFeeEl.textContent = formatVnd(fee);
+    calcTotalEl.textContent = formatVnd(amount + fee);
+    calcNetEl.textContent = formatVnd(amount);
+  }
+
+  if (calcAmount) {
+    calcAmount.addEventListener("input", updateCalculator);
+    updateCalculator();
+  }
+
+  /* Hero copy button */
+
+  const copyIcon = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>';
+  const checkIcon = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+
+  document.querySelectorAll("[data-copy]").forEach((button) => {
+    const originalLabel = button.getAttribute("aria-label") || "Sao chép";
+    let timer = null;
+    button.addEventListener("click", async () => {
+      const ok = await copyText(button.dataset.copy || "");
+      if (!ok) return;
+      button.classList.add("is-copied");
+      button.innerHTML = checkIcon;
+      button.setAttribute("aria-label", "Đã sao chép mã phòng");
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        button.classList.remove("is-copied");
+        button.innerHTML = copyIcon;
+        button.setAttribute("aria-label", originalLabel);
+      }, 1600);
+    });
+  });
+
+  /* Dialogs */
+
+  const createDialog = document.getElementById("dialog-create");
+  const joinDialog = document.getElementById("dialog-join");
+  const infoDialog = document.getElementById("dialog-info");
+
+  function openDialog(dialog) {
+    if (!dialog) return;
+    if (typeof dialog.showModal === "function") {
+      dialog.showModal();
+    } else {
+      dialog.setAttribute("open", "");
+    }
+  }
+
+  function closeDialog(dialog) {
+    if (!dialog) return;
+    if (typeof dialog.close === "function") {
+      dialog.close();
+    } else {
+      dialog.removeAttribute("open");
+    }
+  }
+
+  document.querySelectorAll(".dialog").forEach((dialog) => {
+    dialog.querySelectorAll(".dialog-close").forEach((button) => {
+      button.addEventListener("click", () => closeDialog(dialog));
+    });
+    dialog.addEventListener("click", (event) => {
+      if (event.target === dialog) closeDialog(dialog);
+    });
+  });
+
+  /* Create room */
+
+  const createForm = document.getElementById("create-form");
+  const createResult = document.getElementById("create-result");
+  const createAmount = document.getElementById("create-amount");
+  const createNet = document.getElementById("create-net");
+  const createFee = document.getElementById("create-fee");
+  const createTotal = document.getElementById("create-total");
+  const createdCode = document.getElementById("created-code");
+  const createdSummary = document.getElementById("created-summary");
+  const copyCreated = document.getElementById("copy-created");
+  const createAgain = document.getElementById("create-again");
+
+  function updateCreateSummary() {
+    if (!createAmount) return;
+    const amount = parseVnd(createAmount.value);
+    const fee = calcFee(amount);
+    createNet.textContent = formatVnd(amount);
+    createFee.textContent = formatVnd(fee);
+    createTotal.textContent = formatVnd(amount + fee);
+  }
+
+  function resetCreateDialog() {
+    if (!createForm) return;
+    createForm.reset();
+    createAmount.value = "";
+    createForm.hidden = false;
+    createResult.hidden = true;
+    const field = createAmount.closest(".field");
+    field.classList.remove("has-error");
+    document.getElementById("create-amount-error").hidden = true;
+    updateCreateSummary();
+  }
+
+  function generateCode() {
+    const values = [];
+    const random = new Uint32Array(8);
+    if (window.crypto && window.crypto.getRandomValues) {
+      window.crypto.getRandomValues(random);
+    } else {
+      for (let i = 0; i < 8; i += 1) random[i] = Math.floor(Math.random() * 0xffffffff);
+    }
+    for (let i = 0; i < 8; i += 1) {
+      values.push(CODE_ALPHABET[random[i] % CODE_ALPHABET.length]);
+    }
+    return values.join("");
+  }
+
+  if (createForm) {
+    createAmount.addEventListener("input", updateCreateSummary);
+
+    createForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const amount = parseVnd(createAmount.value);
+      if (amount <= 0) {
+        const field = createAmount.closest(".field");
+        field.classList.add("has-error");
+        document.getElementById("create-amount-error").hidden = false;
+        createAmount.focus();
+        return;
+      }
+
+      const fee = calcFee(amount);
+      const code = generateCode();
+      createdCode.innerHTML = "";
+      for (const char of code) {
+        const cell = document.createElement("span");
+        cell.textContent = char;
+        createdCode.appendChild(cell);
+      }
+      createdSummary.innerHTML =
+        `<div class="ledger-row"><dt>Người bán nhận</dt><i class="leader" aria-hidden="true"></i><dd class="num">${formatVnd(amount)}</dd></div>` +
+        `<div class="ledger-row"><dt>Phí dịch vụ</dt><i class="leader" aria-hidden="true"></i><dd class="num">${formatVnd(fee)}</dd></div>` +
+        `<div class="ledger-row is-total"><dt>Người mua thanh toán</dt><i class="leader" aria-hidden="true"></i><dd class="num">${formatVnd(amount + fee)}</dd></div>`;
+      copyCreated.textContent = "Sao chép mã";
+      copyCreated.dataset.code = code;
+      createForm.hidden = true;
+      createResult.hidden = false;
+      copyCreated.focus();
+    });
+  }
+
+  if (copyCreated) {
+    let copyTimer = null;
+    copyCreated.addEventListener("click", async () => {
+      const ok = await copyText(copyCreated.dataset.code || "");
+      if (!ok) return;
+      copyCreated.textContent = "Đã sao chép";
+      window.clearTimeout(copyTimer);
+      copyTimer = window.setTimeout(() => {
+        copyCreated.textContent = "Sao chép mã";
+      }, 1600);
+    });
+  }
+
+  if (createAgain) {
+    createAgain.addEventListener("click", () => {
+      resetCreateDialog();
+      createAmount.focus();
+    });
+  }
+
+  /* Join room */
+
+  const joinForm = document.getElementById("join-form");
+  const joinResult = document.getElementById("join-result");
+  const joinCode = document.getElementById("join-code");
+  const joinCodeLabel = document.getElementById("join-code-label");
+  const joinAgain = document.getElementById("join-again");
+
+  function resetJoinDialog() {
+    if (!joinForm) return;
+    joinForm.reset();
+    joinCode.value = "";
+    joinForm.hidden = false;
+    joinResult.hidden = true;
+    const field = joinCode.closest(".field");
+    field.classList.remove("has-error");
+    document.getElementById("join-code-error").hidden = true;
+  }
+
+  if (joinCode) {
+    joinCode.addEventListener("input", () => {
+      joinCode.value = joinCode.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+      const field = joinCode.closest(".field");
+      field.classList.remove("has-error");
+      document.getElementById("join-code-error").hidden = true;
+    });
+
+    joinForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const code = joinCode.value.trim().toUpperCase();
+      if (!/^[A-Z0-9]{8}$/.test(code)) {
+        const field = joinCode.closest(".field");
+        field.classList.add("has-error");
+        document.getElementById("join-code-error").hidden = false;
+        joinCode.focus();
+        return;
+      }
+      joinCodeLabel.textContent = code;
+      joinForm.hidden = true;
+      joinResult.hidden = false;
+      joinAgain.focus();
+    });
+  }
+
+  if (joinAgain) {
+    joinAgain.addEventListener("click", () => {
+      resetJoinDialog();
+      joinCode.focus();
+    });
+  }
+
+  /* Legal info dialog */
+
+  const legalCopy = {
+    terms: {
+      title: "Điều khoản sử dụng",
+      body: "Nội dung điều khoản sử dụng đang được hoàn thiện cho bản giao diện xem trước của GDTG. Khi GDTG vận hành chính thức, quyền và nghĩa vụ của người mua, người bán và GDTG sẽ được công bố đầy đủ tại đây."
+    },
+    privacy: {
+      title: "Chính sách bảo mật",
+      body: "Chính sách bảo mật đang được hoàn thiện cho bản giao diện xem trước. Trang này chưa thu thập hay gửi dữ liệu cá nhân lên máy chủ; thao tác tạo phòng, nhập mã và tính phí chỉ chạy trong trình duyệt của bạn."
+    },
+    disputes: {
+      title: "Tranh chấp & hoàn tiền",
+      body: "Quy trình tiếp nhận, đối chiếu và phân xử tranh chấp đang được hoàn thiện. Bản xem trước chưa xử lý tranh chấp thật; nội dung chi tiết sẽ được công bố trước khi vận hành."
+    },
+    prohibited: {
+      title: "Hàng hoá bị cấm",
+      body: "Danh mục hàng hoá và dịch vụ bị cấm giao dịch qua GDTG đang được hoàn thiện cho bản giao diện xem trước."
+    }
+  };
+
+  const infoTitle = document.getElementById("info-title");
+  const infoBody = document.getElementById("info-body");
+
+  document.querySelectorAll("[data-legal]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const item = legalCopy[button.dataset.legal];
+      if (!item || !infoDialog) return;
+      infoTitle.textContent = item.title;
+      infoBody.textContent = item.body;
+      openDialog(infoDialog);
+    });
+  });
+
+  /* Open dialog triggers */
+
+  function closeMobileMenu() {
+    const menu = document.getElementById("mobile-menu");
+    const toggle = document.querySelector(".menu-toggle");
+    if (!menu || !toggle) return;
+    menu.hidden = true;
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.setAttribute("aria-label", "Mở menu");
+    document.body.classList.remove("menu-open");
+  }
+
+  document.querySelectorAll("[data-open]").forEach((button) => {
+    button.addEventListener("click", () => {
+      closeMobileMenu();
+      if (button.dataset.open === "create") {
+        resetCreateDialog();
+        openDialog(createDialog);
+        createAmount.focus();
+      } else if (button.dataset.open === "join") {
+        resetJoinDialog();
+        openDialog(joinDialog);
+        joinCode.focus();
+      }
+    });
+  });
+
+  /* Mobile menu */
+
+  const menuToggle = document.querySelector(".menu-toggle");
+  const mobileMenu = document.getElementById("mobile-menu");
+
+  if (menuToggle && mobileMenu) {
+    menuToggle.addEventListener("click", () => {
+      const isOpen = !mobileMenu.hidden;
+      if (isOpen) {
+        closeMobileMenu();
+      } else {
+        mobileMenu.hidden = false;
+        menuToggle.setAttribute("aria-expanded", "true");
+        menuToggle.setAttribute("aria-label", "Đóng menu");
+        document.body.classList.add("menu-open");
+      }
+    });
+
+    mobileMenu.querySelectorAll("a").forEach((link) => {
+      link.addEventListener("click", closeMobileMenu);
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !mobileMenu.hidden) closeMobileMenu();
+    });
+
+    window.addEventListener("resize", () => {
+      if (window.innerWidth > 920 && !mobileMenu.hidden) closeMobileMenu();
+    });
+  }
+})();
