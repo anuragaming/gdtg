@@ -1,8 +1,8 @@
 # GDTG — Giao diện web giao dịch trung gian
 
-Landing page cho dịch vụ giao dịch trung gian (escrow) **GDTG**, viết bằng HTML, CSS và JavaScript thuần, không cần bước build cho giao diện. Kèm theo là máy chủ Node + WebSocket (`server.js`) để test phòng giao dịch thật giữa hai cửa sổ hoặc hai thiết bị. Giao diện lấy cảm hứng cấu trúc từ [lowpay.vn](https://lowpay.vn) nhưng được thiết kế lại theo hướng doanh nghiệp: nền trung tính, màu nhấn xanh dương – navy, kiểu chữ sans-serif và bố cục lưới rõ ràng.
+Landing page cho dịch vụ giao dịch trung gian (escrow) **GDTG**, viết bằng HTML, CSS và JavaScript thuần, không cần bước build cho giao diện. Kèm theo là máy chủ Node + WebSocket (`server.js`) để test phòng giao dịch thật và bản Cloudflare Worker tương đương (`cloudflare/worker.js`) đang được cấu hình cho GitHub Pages. Giao diện lấy cảm hứng cấu trúc từ [lowpay.vn](https://lowpay.vn) nhưng được thiết kế lại theo hướng doanh nghiệp: nền trung tính, màu nhấn xanh dương – navy, kiểu chữ sans-serif và bố cục lưới rõ ràng.
 
-**Xem trước:** https://anuragaming.github.io/gdtg/
+**Xem trực tiếp:** https://anuragaming.github.io/gdtg/ (trang tĩnh + WebSocket tới Cloudflare Worker)
 
 ## Chạy xem giao diện
 
@@ -12,7 +12,7 @@ python3 -m http.server 8000
 # mở http://localhost:8000
 ```
 
-Hoặc mở trực tiếp `index.html` bằng trình duyệt. Cách này chỉ xem được giao diện ở chế độ xem trước.
+Hoặc mở trực tiếp `index.html` bằng trình duyệt. Trang sẽ nối tới WebSocket trong thẻ meta nếu có mạng.
 
 ## Test WebSocket thật
 
@@ -32,11 +32,11 @@ Máy chủ phục vụ luôn trang web ở cổng 3000 (đổi bằng `PORT=4000
 3. Luồng thao tác: hai bên có thể chat trực tiếp ngay trong phòng (tối đa 300 ký tự/tin, có đếm tin chưa đọc ở thanh phòng trực tiếp); người mua bấm “Tôi đã thanh toán VietQR” → người bán bấm “Đánh dấu đã bàn giao” → người mua bấm “Xác nhận hoàn tất — tất toán”. Hai bên cũng mở được tranh chấp hoặc huỷ phòng trước khi thanh toán, và thấy trạng thái cập nhật tức thời. Rời phòng trước khi thanh toán sẽ nhường lại vai đó cho người khác vào thay; rời phòng sau khi đã thanh toán chỉ ngắt kết nối, vai vẫn được giữ.
 4. Muốn test hai thiết bị: để cả hai cùng một WiFi, mở địa chỉ IP máy chạy máy chủ mà terminal in ra (ví dụ `http://192.168.1.10:3000`) thay cho `localhost`.
 
-GitHub Pages là bản tĩnh nên không chạy được WebSocket: mở ở đó, trang tự dùng chế độ xem trước như cũ. Nếu bạn mở trang từ một máy chủ tĩnh khác cổng (ví dụ `python3 -m http.server 8000`), hãy thêm tham số `?ws=ws://localhost:3000/ws` vào URL để trang nối vào đúng máy chủ WebSocket.
+GitHub Pages là bản tĩnh nhưng thẻ meta `gdtg-ws-url` hiện đã trỏ tới Cloudflare Worker (`wss://gdtg.nhatanhngo627.workers.dev/ws`), nên mở link GitHub Pages là dùng WebSocket thật, không cần thêm tham số. Nếu mở trang từ một máy chủ tĩnh khác cổng (ví dụ `python3 -m http.server 8000`), hãy thêm tham số `?ws=ws://localhost:3000/ws` vào URL để ghi đè sang máy chủ Node cục bộ.
 
 ### Chạy WebSocket trên Cloudflare Workers + Pages
 
-Thư mục `cloudflare/` chứa bản Worker tương đương `server.js` (cùng giao thức), còn `wrangler.toml` ở gốc repo để deploy được cả bằng CLI lẫn Workers Builds trên dashboard: một Durable Object giữ toàn bộ phòng và lưu bền vào DO storage — phòng không mất khi Worker khởi động lại. Deploy bằng `npx wrangler deploy` từ gốc repo (hoặc nối repo vào Workers Builds, build command để trống), rồi nối trang tới endpoint `wss://.../ws` bằng tham số `?ws=` hoặc thẻ meta `gdtg-ws-url` trong `index.html`. Trang tĩnh có thể để nguyên trên GitHub Pages hoặc chuyển sang Cloudflare Pages. Chi tiết và giới hạn free tier: xem `cloudflare/README.md`.
+Thư mục `cloudflare/` chứa bản Worker tương đương `server.js` (cùng giao thức), còn `wrangler.toml` ở gốc repo để deploy được cả bằng CLI lẫn Workers Builds trên dashboard: một Durable Object giữ toàn bộ phòng và lưu bền vào DO storage — phòng không mất khi Worker khởi động lại. Worker hiện tại đã deploy tại `wss://gdtg.nhatanhngo627.workers.dev/ws` và được cấu hình trong thẻ meta `gdtg-ws-url` của `index.html`; muốn đổi máy chủ thì sửa thẻ meta hoặc truyền `?ws=` trên URL. Trang tĩnh có thể để nguyên trên GitHub Pages hoặc chuyển sang Cloudflare Pages. Chi tiết và giới hạn free tier: xem `cloudflare/README.md`.
 
 ## Giao diện đã có
 
@@ -47,7 +47,7 @@ Thư mục `cloudflare/` chứa bản Worker tương đương `server.js` (cùng
 - 5 cam kết: giữ tiền an toàn, xử lý tranh chấp, biên bản đầy đủ, cập nhật tức thời, xác nhận hai chiều.
 - Dialog **Tạo phòng**: chọn vai trò, nhập giá trị, tính phí trực tiếp và sinh mã phòng 8 ký tự.
 - Dialog **Vào phòng**: nhập mã 8 ký tự để vào phòng.
-- Phòng trực tiếp qua WebSocket (khi chạy `server.js`): hai bên thấy trạng thái, kết nối, khung chat trực tiếp và nhật ký phòng cập nhật tức thời; nút sao chép link mời (`?room=MÃ_PHÒNG`), nút thao tác theo vai trò (thanh toán, bàn giao, xác nhận, tranh chấp, huỷ); tự kết nối lại khi máy chủ quay lại và khôi phục phòng sau khi tải lại trang trong cùng thẻ. Nếu cùng phiên được mở ở nơi khác, thẻ cũ dừng kết nối và báo rõ thay vì giành lại phiên. Khi không có máy chủ (GitHub Pages), giao diện tự chuyển sang chế độ xem trước như cũ.
+- Phòng trực tiếp qua WebSocket (máy chủ Node cục bộ hoặc Cloudflare Worker đã cấu hình trong thẻ meta): hai bên thấy trạng thái, kết nối, khung chat trực tiếp và nhật ký phòng cập nhật tức thời; nút sao chép link mời (`?room=MÃ_PHÒNG`), nút thao tác theo vai trò (thanh toán, bàn giao, xác nhận, tranh chấp, huỷ); tự kết nối lại khi máy chủ quay lại và khôi phục phòng sau khi tải lại trang trong cùng thẻ. Nếu cùng phiên được mở ở nơi khác, thẻ cũ dừng kết nối và báo rõ thay vì giành lại phiên. Khi không kết nối được máy chủ, giao diện tự chuyển sang chế độ xem trước.
 - Dải CTA navy, footer 4 cột, dialog thông tin pháp lý, menu di động, nút sao chép mã, focus ring, hỗ trợ `prefers-reduced-motion`.
 - Hiệu ứng chuyển động nhẹ chỉ dùng `transform`/`opacity`: nội dung hiện dần khi cuộn tới, thanh tiến trình đọc trang, số tiền hero chạy một lần, thẻ phòng nghiêng rất nhẹ theo chuột trên desktop; pulse trạng thái tự tạm dừng khi thẻ ra khỏi màn hình và toàn bộ hiệu ứng tự tắt ở chế độ `prefers-reduced-motion`.
 - Responsive từ 320px đến desktop; font tự host (không gọi Google Fonts lúc chạy).

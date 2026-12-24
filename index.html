@@ -6,8 +6,8 @@
   <title>GDTG — Giao dịch trung gian an toàn, rõ ràng</title>
   <meta name="description" content="GDTG giữ tiền của người mua cho đến khi người bán giao hàng và người mua xác nhận. Thanh toán VietQR, phí dịch vụ rõ ràng.">
   <meta name="theme-color" content="#f8fafc">
-  <!-- Sau khi deploy Worker (xem cloudflare/README.md), điền URL wss://.../ws vào đây để GitHub Pages nối thẳng tới Cloudflare. -->
-  <meta name="gdtg-ws-url" content="">
+  <!-- Endpoint WebSocket Cloudflare Worker đang dùng cho GitHub Pages (xem cloudflare/README.md). -->
+  <meta name="gdtg-ws-url" content="wss://gdtg.nhatanhngo627.workers.dev/ws">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="vi_VN">
   <meta property="og:title" content="GDTG — Giữ tiền đến khi hai bên xong việc">
@@ -464,13 +464,13 @@
         <ul>
           <li><a href="https://github.com/anuragaming/gdtg/issues" target="_blank" rel="noopener">Báo lỗi giao diện</a></li>
           <li><a href="https://github.com/anuragaming/gdtg" target="_blank" rel="noopener">Mã nguồn trên GitHub</a></li>
-          <li><span class="muted">Bản giao diện xem trước</span></li>
+          <li><span class="muted">WebSocket qua Cloudflare Worker</span></li>
         </ul>
       </div>
     </div>
 
     <div class="wrap footer-bottom">
-      <span>© 2026 GDTG. Bản tĩnh trên GitHub Pages chạy chế độ xem trước; chạy máy chủ Node để dùng WebSocket thật.</span>
+      <span>© 2026 GDTG. Trang tĩnh trên GitHub Pages, kết nối WebSocket thật tới Cloudflare Worker.</span>
       <span>Thiết kế theo quy trình <a href="https://github.com/heydamir/unslop" target="_blank" rel="noopener">unslop</a> của Damir Sokolovsky</span>
     </div>
   </footer>

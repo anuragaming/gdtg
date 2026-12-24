@@ -1529,7 +1529,7 @@
     },
     privacy: {
       title: "Chính sách bảo mật",
-      body: "Chính sách bảo mật đang được hoàn thiện cho bản giao diện xem trước. Trên GitHub Pages (không có máy chủ), trang không gửi dữ liệu đi đâu. Khi bạn chạy máy chủ Node đi kèm, mã phòng, giá trị giao dịch, mô tả và trạng thái phòng sẽ được gửi tới máy chủ đó qua WebSocket để đồng bộ hai bên; dữ liệu hiện chỉ lưu trong bộ nhớ của máy chủ và mất khi máy chủ khởi động lại."
+      body: "Chính sách bảo mật đang được hoàn thiện cho bản giao diện xem trước. Trên GitHub Pages, trang hiện nối tới Cloudflare Worker được cấu hình sẵn: khi bạn tạo hoặc vào phòng, mã phòng, giá trị giao dịch, mô tả, trạng thái phòng và tin nhắn chat sẽ được gửi qua Worker để đồng bộ hai bên; dữ liệu phòng lưu trong Durable Object storage của Worker. Nếu không kết nối được máy chủ, trang chỉ hiển thị dữ liệu mẫu trong trình duyệt và không gửi dữ liệu phòng đi đâu."
     },
     disputes: {
       title: "Tranh chấp & hoàn tiền",
