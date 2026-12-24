@@ -796,10 +796,12 @@
 
       if (kind === "resumeUser") {
         if (roomsDialog) closeDialog(roomsDialog);
-        if (roomOrigin === "create") {
+        if (roomOrigin === "create" && createDialog) {
           showCreateLiveResult();
-        } else {
+          openRoomDialog(createDialog);
+        } else if (joinDialog) {
           showJoinLiveResult();
+          openRoomDialog(joinDialog);
         }
       } else if (kind === "create") {
         showCreateLiveResult();
