@@ -43,6 +43,8 @@
       </nav>
 
       <div class="header-actions">
+        <button class="btn btn-ghost btn-sm auth-open-btn" type="button" id="auth-open-btn">Đăng nhập</button>
+        <button class="btn btn-ghost btn-sm auth-chip" type="button" id="auth-chip" hidden>Phòng của tôi</button>
         <button class="btn btn-ghost btn-sm header-join" type="button" data-open="join">Vào phòng</button>
         <button class="btn btn-primary btn-sm" type="button" data-open="create">Tạo phòng</button>
         <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="Mở menu">
@@ -61,6 +63,7 @@
         <a href="#lien-he">Liên hệ</a>
       </nav>
       <div class="mobile-actions">
+        <button class="btn btn-secondary auth-open-btn" type="button">Đăng nhập</button>
         <button class="btn btn-secondary" type="button" data-open="join">Vào phòng</button>
         <button class="btn btn-primary" type="button" data-open="create">Tạo phòng</button>
       </div>
@@ -612,6 +615,67 @@
           <button class="btn btn-secondary" type="button" id="join-again">Rời phòng / nhập mã khác</button>
         </div>
         <p class="result-note" id="join-result-note">Bản giao diện xem trước: phòng mẫu hiển thị dữ liệu minh hoạ, chưa tải dữ liệu từ máy chủ.</p>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="dialog dialog-sm" id="dialog-auth" aria-labelledby="auth-title">
+    <div class="dialog-inner">
+      <header class="dialog-head">
+        <h2 id="auth-title">Đăng nhập</h2>
+        <button class="icon-btn dialog-close" type="button" aria-label="Đóng">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </header>
+      <div class="dialog-body">
+        <div class="auth-tabs" role="tablist" aria-label="Chọn đăng nhập hoặc đăng ký">
+          <button class="auth-tab" type="button" data-auth-mode="login" aria-selected="true">Đăng nhập</button>
+          <button class="auth-tab" type="button" data-auth-mode="register" aria-selected="false">Đăng ký</button>
+        </div>
+        <form id="auth-form" novalidate>
+          <div class="field" id="auth-name-field" hidden>
+            <label for="auth-name">Họ tên</label>
+            <input id="auth-name" type="text" autocomplete="name" maxlength="60" placeholder="Ví dụ: Nguyễn Văn An">
+          </div>
+          <div class="field">
+            <label for="auth-email">Email</label>
+            <input id="auth-email" type="email" autocomplete="email" placeholder="ban@example.com" required>
+          </div>
+          <div class="field">
+            <label for="auth-password">Mật khẩu</label>
+            <input id="auth-password" type="password" autocomplete="current-password" placeholder="Tối thiểu 8 ký tự" required>
+          </div>
+          <div id="auth-captcha" class="captcha-box" hidden></div>
+          <p class="field-error" id="auth-error" hidden></p>
+          <p class="field-hint auth-success" id="auth-success" hidden></p>
+          <button class="btn btn-primary btn-block" type="submit" id="auth-submit">Đăng nhập</button>
+        </form>
+        <div class="auth-oauth" id="auth-oauth" hidden>
+          <p class="auth-divider">hoặc tiếp tục với</p>
+          <a class="btn btn-secondary btn-block" id="auth-google" href="#" hidden>Google</a>
+          <a class="btn btn-secondary btn-block" id="auth-facebook" href="#" hidden>Facebook</a>
+        </div>
+        <p class="field-hint auth-note">Phòng bạn tạo hoặc vào khi đã đăng nhập sẽ tự lưu vào “Phòng của tôi” để quay lại từ thiết bị khác. Xác minh không phải robot chỉ xuất hiện khi máy chủ đã cấu hình Turnstile.</p>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="dialog" id="dialog-rooms" aria-labelledby="rooms-title">
+    <div class="dialog-inner">
+      <header class="dialog-head">
+        <h2 id="rooms-title">Phòng của tôi</h2>
+        <button class="icon-btn dialog-close" type="button" aria-label="Đóng">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </header>
+      <div class="dialog-body">
+        <p class="field-error" id="rooms-error" hidden></p>
+        <p class="field-hint" id="rooms-empty">Bạn chưa có phòng nào gắn với tài khoản này. Tạo hoặc vào phòng khi đã đăng nhập, phòng sẽ hiện ở đây để quay lại bất cứ lúc nào.</p>
+        <ul class="rooms-list" id="rooms-list"></ul>
+        <div class="result-actions">
+          <button class="btn btn-secondary" type="button" id="rooms-refresh">Làm mới</button>
+          <button class="btn btn-secondary" type="button" id="rooms-logout">Đăng xuất</button>
+        </div>
       </div>
     </div>
   </dialog>

@@ -673,6 +673,7 @@
         socketResolve = null;
         socketReject = null;
         if (resolveOpen) resolveOpen(ws);
+        sendAuthOnOpen();
         maybeResume();
       }, { once: true });
 
@@ -789,11 +790,18 @@
       liveErrorMessage = "";
       barDismissed = false;
       unreadChat = 0;
-      roomOrigin = kind === "create" || kind === "join" ? kind : (roomOrigin || (loadSavedRoom() || {}).origin || "join");
+      roomOrigin = kind === "create" || kind === "join" ? kind : kind === "resumeUser" ? (msg.role === currentRoom.creatorRole ? "create" : "join") : (roomOrigin || (loadSavedRoom() || {}).origin || "join");
       saveSavedRoom();
       clearInviteQueryParam();
 
-      if (kind === "create") {
+      if (kind === "resumeUser") {
+        if (roomsDialog) closeDialog(roomsDialog);
+        if (roomOrigin === "create") {
+          showCreateLiveResult();
+        } else {
+          showJoinLiveResult();
+        }
+      } else if (kind === "create") {
         showCreateLiveResult();
       } else if (kind === "join") {
         showJoinLiveResult();
@@ -842,6 +850,16 @@
       return;
     }
 
+    if (msg.type === "auth_ok") {
+      handleAuthOk(msg);
+      return;
+    }
+
+    if (msg.type === "auth_error") {
+      handleAuthError(msg);
+      return;
+    }
+
     if (msg.type === "error") {
       handleWsError(msg);
       return;
@@ -874,6 +892,10 @@
       setSubmitBusy("join", false);
       showJoinCodeError(message);
       joinCode.focus();
+    } else if (kind === "resumeUser") {
+      liveErrorMessage = message;
+      showRoomsError(message);
+      renderLiveAll();
     } else if (kind === "resume") {
       clearRoomLocal();
       if (createDialog && createDialog.open) resetCreateDialog();
@@ -1052,7 +1074,7 @@
   function sideText(room, role) {
     const participant = room.participants[role];
     if (!participant) return "Chưa vào phòng";
-    const who = myRole === role ? "Bạn" : ROLE_LABELS[role];
+    const who = myRole === role ? "Bạn" : ROLE_LABELS[role] + (participant.name ? ` (${participant.name})` : "");
     return `${who} — ${participant.online ? "đang kết nối" : "ngoại tuyến"}`;
   }
 
@@ -1519,6 +1541,425 @@
     }
   }
 
+
+  /* Auth (email/password + OAuth qua Worker) and "Phòng của tôi" */
+
+  const AUTH_TOKEN_KEY = "gdtg-auth-token";
+  const AUTH_USER_KEY = "gdtg-auth-user";
+  const API_BASE = (() => {
+    if (!liveEnabled) return "";
+    try {
+      const parsed = new URL(WS_URL);
+      parsed.protocol = parsed.protocol === "wss:" ? "https:" : "http:";
+      return parsed.origin;
+    } catch {
+      return "";
+    }
+  })();
+
+  const authDialog = document.getElementById("dialog-auth");
+  const authForm = document.getElementById("auth-form");
+  const authTitle = document.getElementById("auth-title");
+  const authSubmit = document.getElementById("auth-submit");
+  const authNameField = document.getElementById("auth-name-field");
+  const authName = document.getElementById("auth-name");
+  const authEmail = document.getElementById("auth-email");
+  const authPassword = document.getElementById("auth-password");
+  const authErrorEl = document.getElementById("auth-error");
+  const authSuccessEl = document.getElementById("auth-success");
+  const authCaptcha = document.getElementById("auth-captcha");
+  const authOauth = document.getElementById("auth-oauth");
+  const authGoogle = document.getElementById("auth-google");
+  const authFacebook = document.getElementById("auth-facebook");
+  const authChip = document.getElementById("auth-chip");
+  const roomsDialog = document.getElementById("dialog-rooms");
+  const roomsList = document.getElementById("rooms-list");
+  const roomsEmpty = document.getElementById("rooms-empty");
+  const roomsErrorEl = document.getElementById("rooms-error");
+  const roomsRefresh = document.getElementById("rooms-refresh");
+  const roomsLogout = document.getElementById("rooms-logout");
+
+  let authToken = "";
+  let authUser = null;
+  let authMode = "login";
+  let authConfigPromise = null;
+  let turnstileLoaded = false;
+  let turnstilePromise = null;
+  let turnstileWidgetId = null;
+
+  function loadAuthState() {
+    try {
+      authToken = window.localStorage.getItem(AUTH_TOKEN_KEY) || "";
+      const raw = window.localStorage.getItem(AUTH_USER_KEY);
+      authUser = raw ? JSON.parse(raw) : null;
+      if (!authToken || !authUser || typeof authUser.email !== "string") {
+        authToken = "";
+        authUser = null;
+      }
+    } catch {
+      authToken = "";
+      authUser = null;
+    }
+  }
+
+  function saveAuthState(token, user) {
+    authToken = token || "";
+    authUser = user || null;
+    try {
+      if (authToken && authUser) {
+        window.localStorage.setItem(AUTH_TOKEN_KEY, authToken);
+        window.localStorage.setItem(AUTH_USER_KEY, JSON.stringify(authUser));
+      } else {
+        window.localStorage.removeItem(AUTH_TOKEN_KEY);
+        window.localStorage.removeItem(AUTH_USER_KEY);
+      }
+    } catch {
+      /* local storage is optional */
+    }
+  }
+
+  function updateAuthUI() {
+    document.querySelectorAll(".auth-open-btn").forEach((button) => {
+      button.hidden = Boolean(authUser);
+    });
+    if (authChip) {
+      authChip.hidden = !authUser;
+      authChip.textContent = authUser ? authUser.name || authUser.email : "";
+      authChip.title = authUser ? authUser.email : "";
+    }
+  }
+
+  async function apiFetch(path, options = {}) {
+    if (!API_BASE) throw new Error("Máy chủ chưa được cấu hình đăng nhập (cần bản Cloudflare Worker).");
+    const token = options.token !== undefined ? options.token : authToken;
+    const res = await fetch(API_BASE + path, {
+      method: options.method || "GET",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {})
+      },
+      body: options.body ? JSON.stringify(options.body) : undefined
+    });
+    let data = null;
+    try {
+      data = await res.json();
+    } catch {
+      data = null;
+    }
+    if (!res.ok) throw new Error((data && data.error) || `Yêu cầu thất bại (${res.status}).`);
+    return data;
+  }
+
+  function loadAuthConfig() {
+    if (!authConfigPromise) {
+      authConfigPromise = apiFetch("/auth/config", { token: "" }).catch((error) => {
+        authConfigPromise = null;
+        throw error;
+      });
+    }
+    return authConfigPromise;
+  }
+
+  function showAuthError(message) {
+    if (!authErrorEl) return;
+    authErrorEl.textContent = message || "";
+    authErrorEl.hidden = !message;
+  }
+
+  function showAuthSuccess(message) {
+    if (!authSuccessEl) return;
+    authSuccessEl.textContent = message || "";
+    authSuccessEl.hidden = !message;
+  }
+
+  function showRoomsError(message) {
+    if (!roomsErrorEl) return;
+    roomsErrorEl.textContent = message || "";
+    roomsErrorEl.hidden = !message;
+  }
+
+  function setAuthMode(mode) {
+    authMode = mode === "register" ? "register" : "login";
+    document.querySelectorAll("[data-auth-mode]").forEach((button) => {
+      button.setAttribute("aria-selected", String(button.dataset.authMode === authMode));
+    });
+    if (authNameField) authNameField.hidden = authMode !== "register";
+    if (authTitle) authTitle.textContent = authMode === "register" ? "Đăng ký tài khoản" : "Đăng nhập";
+    if (authSubmit) authSubmit.textContent = authMode === "register" ? "Đăng ký" : "Đăng nhập";
+    if (authPassword) authPassword.autocomplete = authMode === "register" ? "new-password" : "current-password";
+    showAuthError("");
+    showAuthSuccess("");
+  }
+
+  function loadTurnstileScript() {
+    if (turnstileLoaded) return Promise.resolve(true);
+    if (!turnstilePromise) {
+      turnstilePromise = new Promise((resolve) => {
+        const script = document.createElement("script");
+        script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+        script.async = true;
+        script.defer = true;
+        script.onload = () => {
+          turnstileLoaded = true;
+          resolve(true);
+        };
+        script.onerror = () => resolve(false);
+        document.head.appendChild(script);
+      });
+    }
+    return turnstilePromise;
+  }
+
+  async function renderCaptcha(config) {
+    if (!authCaptcha) return;
+    if (!config || !config.captchaSiteKey) {
+      authCaptcha.hidden = true;
+      return;
+    }
+    authCaptcha.hidden = false;
+    const loaded = await loadTurnstileScript();
+    if (!loaded || !window.turnstile || turnstileWidgetId !== null) return;
+    try {
+      turnstileWidgetId = window.turnstile.render(authCaptcha, { sitekey: config.captchaSiteKey });
+    } catch {
+      turnstileWidgetId = null;
+    }
+  }
+
+  function getCaptchaToken() {
+    try {
+      if (window.turnstile && turnstileWidgetId !== null) return window.turnstile.getResponse(turnstileWidgetId) || "";
+    } catch {
+      /* ignore */
+    }
+    return "";
+  }
+
+  function resetCaptcha() {
+    try {
+      if (window.turnstile && turnstileWidgetId !== null) window.turnstile.reset(turnstileWidgetId);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  async function openAuthDialog() {
+    if (!authDialog) return;
+    setAuthMode(authMode);
+    openDialog(authDialog);
+    try {
+      const config = await loadAuthConfig();
+      const providers = config && config.providers ? config.providers : {};
+      const returnTo = encodeURIComponent(window.location.origin + window.location.pathname);
+      if (authOauth) authOauth.hidden = !(providers.google || providers.facebook);
+      if (authGoogle) {
+        authGoogle.hidden = !providers.google;
+        if (providers.google) authGoogle.href = `${API_BASE}/auth/google?returnTo=${returnTo}`;
+      }
+      if (authFacebook) {
+        authFacebook.hidden = !providers.facebook;
+        if (providers.facebook) authFacebook.href = `${API_BASE}/auth/facebook?returnTo=${returnTo}`;
+      }
+      await renderCaptcha(config);
+      if (authEmail) authEmail.focus();
+    } catch (error) {
+      showAuthError(error && error.message ? error.message : "Không tải được cấu hình đăng nhập.");
+    }
+  }
+
+  function sendAuthOnOpen() {
+    if (authToken) sendWs({ type: "auth", token: authToken });
+  }
+
+  function handleAuthOk(msg) {
+    if (msg.user) {
+      authUser = msg.user;
+      try {
+        window.localStorage.setItem(AUTH_USER_KEY, JSON.stringify(authUser));
+      } catch {
+        /* ignore */
+      }
+    }
+    updateAuthUI();
+  }
+
+  function handleAuthError() {
+    saveAuthState("", null);
+    updateAuthUI();
+  }
+
+  async function logout() {
+    try {
+      await apiFetch("/auth/logout", { method: "POST", body: {} });
+    } catch {
+      /* vẫn đăng xuất cục bộ */
+    }
+    saveAuthState("", null);
+    updateAuthUI();
+    if (socketReady) sendWs({ type: "deauth" });
+    if (roomsDialog && roomsDialog.open) closeDialog(roomsDialog);
+  }
+
+  async function refreshRooms() {
+    if (!roomsList) return;
+    showRoomsError("");
+    roomsList.innerHTML = "";
+    if (roomsEmpty) roomsEmpty.hidden = true;
+    try {
+      const data = await apiFetch("/rooms/mine");
+      if (data.user) {
+        authUser = data.user;
+        try {
+          window.localStorage.setItem(AUTH_USER_KEY, JSON.stringify(authUser));
+        } catch {
+          /* ignore */
+        }
+        updateAuthUI();
+      }
+      const rooms = Array.isArray(data.rooms) ? data.rooms : [];
+      if (roomsEmpty) roomsEmpty.hidden = rooms.length > 0;
+      for (const room of rooms) {
+        const li = document.createElement("li");
+        li.className = "room-item";
+        const main = document.createElement("div");
+        main.className = "room-item-main";
+        const codeEl = document.createElement("div");
+        codeEl.className = "room-item-code";
+        codeEl.textContent = room.code;
+        const meta = document.createElement("p");
+        meta.className = "room-item-meta";
+        const roleLabel = ROLE_LABELS[room.role] ? ROLE_LABELS[room.role].toLowerCase() : room.role;
+        meta.textContent = `${statusLabel(room.status)} · ${formatVnd(room.amount)} · Bạn là ${roleLabel}${room.desc ? ` · ${room.desc}` : ""}`;
+        main.append(codeEl, meta);
+        const button = document.createElement("button");
+        button.type = "button";
+        const cancelled = room.status === "cancelled";
+        button.className = cancelled ? "btn btn-secondary" : "btn btn-primary btn-sm";
+        button.textContent = cancelled ? "Đã huỷ" : "Vào phòng";
+        button.disabled = cancelled;
+        button.addEventListener("click", () => resumeRoom(room.code));
+        li.append(main, button);
+        roomsList.appendChild(li);
+      }
+    } catch (error) {
+      showRoomsError(error && error.message ? error.message : "Không tải được danh sách phòng.");
+      if (roomsEmpty) roomsEmpty.hidden = false;
+    }
+  }
+
+  async function openRoomsDialog() {
+    if (!authUser) {
+      openAuthDialog();
+      return;
+    }
+    if (!roomsDialog) return;
+    openDialog(roomsDialog);
+    await refreshRooms();
+  }
+
+  async function resumeRoom(code) {
+    if (!authUser) {
+      openAuthDialog();
+      return;
+    }
+    showRoomsError("");
+    try {
+      await ensureSocket();
+      await waitForResumeIdle();
+      pendingKind = "resumeUser";
+      pendingPayload = { code };
+      if (!sendWs({ type: "resumeUser", code })) throw new Error("ws-send-failed");
+      pendingTimer = window.setTimeout(() => {
+        if (pendingKind !== "resumeUser") return;
+        clearPending();
+        showRoomsError("Không nhận được phản hồi từ máy chủ. Hãy thử lại.");
+      }, 8000);
+    } catch {
+      clearPending();
+      showRoomsError("Không kết nối được máy chủ. Hãy kiểm tra Worker rồi thử lại.");
+    }
+  }
+
+  document.querySelectorAll(".auth-open-btn").forEach((button) => {
+    button.addEventListener("click", () => {
+      closeMobileMenu();
+      openAuthDialog();
+    });
+  });
+  if (authChip) authChip.addEventListener("click", () => openRoomsDialog());
+  document.querySelectorAll("[data-auth-mode]").forEach((button) => {
+    button.addEventListener("click", () => setAuthMode(button.dataset.authMode));
+  });
+  if (roomsRefresh) roomsRefresh.addEventListener("click", () => refreshRooms());
+  if (roomsLogout) roomsLogout.addEventListener("click", () => logout());
+
+  if (authForm) {
+    authForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      showAuthError("");
+      showAuthSuccess("");
+      const email = authEmail.value.trim().toLowerCase();
+      const password = authPassword.value;
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showAuthError("Email không hợp lệ.");
+        authEmail.focus();
+        return;
+      }
+      if (password.length < 8) {
+        showAuthError("Mật khẩu cần tối thiểu 8 ký tự.");
+        authPassword.focus();
+        return;
+      }
+      const previousLabel = authSubmit.textContent;
+      authSubmit.disabled = true;
+      authSubmit.textContent = "Đang xử lý…";
+      try {
+        const body = { email, password, turnstileToken: getCaptchaToken() || undefined };
+        if (authMode === "register") body.name = authName.value.trim();
+        const data = await apiFetch(authMode === "register" ? "/auth/register" : "/auth/login", {
+          method: "POST",
+          body,
+          token: ""
+        });
+        saveAuthState(data.token, data.user);
+        updateAuthUI();
+        if (socketReady) sendWs({ type: "auth", token: data.token });
+        closeDialog(authDialog);
+      } catch (error) {
+        showAuthError(error && error.message ? error.message : "Đăng nhập thất bại. Hãy thử lại.");
+      } finally {
+        authSubmit.disabled = false;
+        authSubmit.textContent = previousLabel;
+        resetCaptcha();
+      }
+    });
+  }
+
+  loadAuthState();
+  updateAuthUI();
+  (async () => {
+    try {
+      const hash = window.location.hash || "";
+      const tokenMatch = hash.match(/auth_token=([^&]+)/);
+      const errorMatch = hash.match(/auth_error=([^&]+)/);
+      if (tokenMatch) {
+        const token = decodeURIComponent(tokenMatch[1]);
+        const data = await apiFetch("/auth/me", { token });
+        saveAuthState(token, data.user);
+        updateAuthUI();
+        if (socketReady) sendWs({ type: "auth", token });
+      }
+      if (tokenMatch || errorMatch) {
+        window.history.replaceState(null, "", window.location.pathname + window.location.search);
+        if (errorMatch) {
+          openAuthDialog();
+          showAuthError(decodeURIComponent(errorMatch[1]));
+        }
+      }
+    } catch {
+      /* giữ trạng thái khách nếu không khôi phục được phiên */
+    }
+  })();
 
   /* Legal info dialog */
 

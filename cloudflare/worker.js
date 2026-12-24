@@ -14,6 +14,10 @@
 const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const ROOM_TTL_MS = 24 * 60 * 60 * 1000;
 const STORAGE_KEY = "rooms:v1";
+const USERS_KEY = "users:v1";
+const SESSIONS_KEY = "sessions:v1";
+const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+const TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 const HUB_NAME = "gdtg-rooms";
 
 function calcFee(amount) {
@@ -58,13 +62,35 @@ function clonePlain(value) {
   return value == null ? value : JSON.parse(JSON.stringify(value));
 }
 
+function bytesToHex(bytes) {
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function hexToBytes(hex) {
+  const bytes = new Uint8Array(Math.floor(String(hex).length / 2));
+  for (let i = 0; i < bytes.length; i += 1) bytes[i] = parseInt(String(hex).slice(i * 2, i * 2 + 2), 16);
+  return bytes;
+}
+
 export class RoomHub {
   constructor(state, env) {
     this.state = state;
-    this.env = env;
+    this.env = env || {};
     this.rooms = new Map(); // code -> room (room.sockets là Set các socket đang gắn)
-    this.info = new Map(); // socket -> { roomCode, role }
+    this.info = new Map(); // socket -> { roomCode, role, user }
+    this.users = new Map(); // email -> user record
+    this.sessions = new Map(); // token -> { userId, exp }
+    this.attempts = new Map(); // key -> { count, until } cho chống brute force
     this.ready = state.blockConcurrencyWhile(async () => {
+      const savedUsers = await state.storage.get(USERS_KEY);
+      if (savedUsers && typeof savedUsers === "object") this.users = new Map(Object.entries(savedUsers));
+      const savedSessions = await state.storage.get(SESSIONS_KEY);
+      if (savedSessions && typeof savedSessions === "object") {
+        const now = Date.now();
+        for (const [token, sess] of Object.entries(savedSessions)) {
+          if (sess && sess.exp > now) this.sessions.set(token, sess);
+        }
+      }
       const saved = await state.storage.get(STORAGE_KEY);
       if (Array.isArray(saved)) {
         for (const raw of saved) {
@@ -107,9 +133,17 @@ export class RoomHub {
     await this.state.storage.put(STORAGE_KEY, data);
   }
 
+  async persistAuth() {
+    await this.state.storage.put(USERS_KEY, Object.fromEntries(this.users));
+    await this.state.storage.put(SESSIONS_KEY, Object.fromEntries(this.sessions));
+  }
+
   async fetch(request) {
     await this.ready;
     const url = new URL(request.url);
+    if (url.pathname.startsWith("/auth/") || url.pathname === "/rooms/mine") {
+      return this.handleHttpRoute(request, url);
+    }
     if (url.pathname === "/healthz") {
       return Response.json({ ok: true, rooms: this.rooms.size });
     }
@@ -121,7 +155,7 @@ export class RoomHub {
     const client = pair[0];
     const server = pair[1];
     server.accept();
-    this.info.set(server, { roomCode: null, role: null });
+    this.info.set(server, { roomCode: null, role: null, user: null });
     server.addEventListener("message", (event) => {
       void this.handleMessage(server, event.data);
     });
@@ -142,7 +176,7 @@ export class RoomHub {
   infoOf(ws) {
     let info = this.info.get(ws);
     if (!info) {
-      info = { roomCode: null, role: null };
+      info = { roomCode: null, role: null, user: null };
       this.info.set(ws, info);
     }
     return info;
@@ -171,7 +205,7 @@ export class RoomHub {
 
   participantView(participant) {
     if (!participant) return null;
-    return { joined: true, online: Boolean(participant.online) };
+    return { joined: true, online: Boolean(participant.online), name: participant.name || null };
   }
 
   publicRoom(room) {
@@ -310,6 +344,7 @@ export class RoomHub {
     const desc = typeof msg.desc === "string" ? msg.desc.trim().slice(0, 200) : "";
     const code = this.newCode();
     const token = newToken();
+    const actor = this.infoOf(ws).user;
     const room = {
       code,
       amount,
@@ -318,9 +353,10 @@ export class RoomHub {
       desc,
       status: "waiting_peer",
       creatorRole: role,
+      ownerUserId: actor ? actor.id : null,
       participants: {
-        buyer: role === "buyer" ? { token, online: true, joinedAt: nowIso() } : null,
-        seller: role === "seller" ? { token, online: true, joinedAt: nowIso() } : null
+        buyer: role === "buyer" ? { token, online: true, joinedAt: nowIso(), userId: actor ? actor.id : null, name: actor ? actor.name : null } : null,
+        seller: role === "seller" ? { token, online: true, joinedAt: nowIso(), userId: actor ? actor.id : null, name: actor ? actor.name : null } : null
       },
       sockets: new Set(),
       events: [],
@@ -365,8 +401,9 @@ export class RoomHub {
 
     this.leaveRoomSlot(ws);
 
+    const actor = this.infoOf(ws).user;
     const token = newToken();
-    room.participants[role] = { token, online: true, joinedAt: nowIso() };
+    room.participants[role] = { token, online: true, joinedAt: nowIso(), userId: actor ? actor.id : null, name: actor ? actor.name : null };
     this.attach(ws, room, role);
     this.addEvent(room, role, role === "buyer" ? "Người mua đã vào phòng" : "Người bán đã vào phòng");
 
@@ -502,6 +539,445 @@ export class RoomHub {
     this.broadcastPayload(room, { type: "chat", code: room.code, message: entry });
   }
 
+  // ---------- Tài khoản & phiên đăng nhập ----------
+
+  publicUser(user) {
+    if (!user) return null;
+    return { id: user.id, email: user.email, name: user.name || null };
+  }
+
+  userById(id) {
+    for (const user of this.users.values()) {
+      if (user.id === id) return user;
+    }
+    return null;
+  }
+
+  bearerToken(request) {
+    const header = String(request.headers.get("Authorization") || "");
+    const match = header.match(/^Bearer\s+(.+)$/i);
+    return match ? match[1].trim() : "";
+  }
+
+  async userFromToken(token) {
+    if (!token) return null;
+    const sess = this.sessions.get(token);
+    if (!sess) return null;
+    if (!sess.exp || sess.exp <= Date.now()) {
+      this.sessions.delete(token);
+      await this.persistAuth();
+      return null;
+    }
+    return this.userById(sess.userId);
+  }
+
+  async makeSession(userId) {
+    const token = randomHex(24);
+    this.sessions.set(token, { userId, exp: Date.now() + SESSION_TTL_MS });
+    await this.persistAuth();
+    return token;
+  }
+
+  async hashPassword(password, saltBytes) {
+    const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+    const bits = await crypto.subtle.deriveBits(
+      { name: "PBKDF2", salt: saltBytes, iterations: 100000, hash: "SHA-256" },
+      key,
+      256
+    );
+    return bytesToHex(new Uint8Array(bits));
+  }
+
+  async verifyPassword(password, stored) {
+    if (!stored || typeof stored !== "string") return false;
+    const sep = stored.indexOf(":");
+    if (sep <= 0) return false;
+    const salt = hexToBytes(stored.slice(0, sep));
+    const expected = stored.slice(sep + 1);
+    const actual = await this.hashPassword(password, salt);
+    if (actual.length !== expected.length) return false;
+    let diff = 0;
+    for (let i = 0; i < actual.length; i += 1) diff |= actual.charCodeAt(i) ^ expected.charCodeAt(i);
+    return diff === 0;
+  }
+
+  rateKey(request, email) {
+    return `${request.headers.get("CF-Connecting-IP") || "unknown"}|${email}`;
+  }
+
+  rateLimited(key) {
+    const now = Date.now();
+    const rec = this.attempts.get(key);
+    if (!rec || rec.until <= now) {
+      this.attempts.set(key, { count: 0, until: now + 60000 });
+      return false;
+    }
+    return rec.count >= 12;
+  }
+
+  recordAttempt(key, ok) {
+    if (ok) {
+      this.attempts.delete(key);
+      return;
+    }
+    const now = Date.now();
+    const rec = this.attempts.get(key);
+    if (!rec || rec.until <= now) this.attempts.set(key, { count: 1, until: now + 60000 });
+    else rec.count += 1;
+  }
+
+  async verifyTurnstile(token, request) {
+    const secret = this.env.TURNSTILE_SECRET_KEY;
+    if (!secret) return true; // chưa cấu hình Turnstile — bỏ qua (chế độ phát triển)
+    if (!token) return false;
+    try {
+      const form = new FormData();
+      form.append("secret", secret);
+      form.append("response", String(token));
+      const ip = request.headers.get("CF-Connecting-IP");
+      if (ip) form.append("remoteip", ip);
+      const res = await fetch(TURNSTILE_VERIFY_URL, { method: "POST", body: form });
+      const data = await res.json();
+      return data.success === true;
+    } catch {
+      return false;
+    }
+  }
+
+  json(data, status = 200) {
+    return Response.json(data, {
+      status,
+      headers: {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Headers": "Content-Type, Authorization",
+        "Access-Control-Allow-Methods": "GET, POST, OPTIONS"
+      }
+    });
+  }
+
+  async readJson(request) {
+    try {
+      const body = await request.json();
+      return body && typeof body === "object" ? body : {};
+    } catch {
+      return {};
+    }
+  }
+
+  newUserId() {
+    let id = randomHex(8);
+    while (this.userById(id)) id = randomHex(8);
+    return id;
+  }
+
+  async authRegister(request) {
+    const body = await this.readJson(request);
+    const email = String(body.email || "").trim().toLowerCase();
+    const password = String(body.password || "");
+    const name = String(body.name || "").trim().slice(0, 60) || email.split("@")[0] || "Thành viên";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return this.json({ error: "Email không hợp lệ." }, 400);
+    if (password.length < 8 || password.length > 200) return this.json({ error: "Mật khẩu cần từ 8 đến 200 ký tự." }, 400);
+    const key = this.rateKey(request, email);
+    if (this.rateLimited(key)) return this.json({ error: "Quá nhiều lần thử. Hãy chờ một phút rồi thử lại." }, 429);
+    if (!(await this.verifyTurnstile(body.turnstileToken, request))) {
+      return this.json({ error: "Xác minh không phải robot chưa đạt. Hãy thử lại." }, 400);
+    }
+    if (this.users.has(email)) return this.json({ error: "Email này đã có tài khoản. Hãy đăng nhập." }, 409);
+
+    const salt = randomBytes(16);
+    const hash = await this.hashPassword(password, salt);
+    const user = {
+      id: this.newUserId(),
+      email,
+      name,
+      pass: `${bytesToHex(salt)}:${hash}`,
+      providers: {},
+      createdAt: nowIso()
+    };
+    this.users.set(email, user);
+    this.recordAttempt(key, true);
+    const token = await this.makeSession(user.id);
+    return this.json({ token, user: this.publicUser(user) });
+  }
+
+  async authLogin(request) {
+    const body = await this.readJson(request);
+    const email = String(body.email || "").trim().toLowerCase();
+    const password = String(body.password || "");
+    const key = this.rateKey(request, email);
+    if (this.rateLimited(key)) return this.json({ error: "Quá nhiều lần thử. Hãy chờ một phút rồi thử lại." }, 429);
+    if (!(await this.verifyTurnstile(body.turnstileToken, request))) {
+      return this.json({ error: "Xác minh không phải robot chưa đạt. Hãy thử lại." }, 400);
+    }
+    const user = this.users.get(email);
+    const ok = Boolean(user && user.pass && (await this.verifyPassword(password, user.pass)));
+    if (!ok) {
+      this.recordAttempt(key, false);
+      return this.json({ error: "Email hoặc mật khẩu không đúng." }, 401);
+    }
+    this.recordAttempt(key, true);
+    const token = await this.makeSession(user.id);
+    return this.json({ token, user: this.publicUser(user) });
+  }
+
+  async authMe(request) {
+    const user = await this.userFromToken(this.bearerToken(request));
+    if (!user) return this.json({ error: "Bạn chưa đăng nhập." }, 401);
+    return this.json({ user: this.publicUser(user) });
+  }
+
+  async authLogout(request) {
+    const token = this.bearerToken(request);
+    if (token && this.sessions.delete(token)) await this.persistAuth();
+    return this.json({ ok: true });
+  }
+
+  async roomsMine(request) {
+    const user = await this.userFromToken(this.bearerToken(request));
+    if (!user) return this.json({ error: "Bạn chưa đăng nhập." }, 401);
+    const mine = [];
+    for (const room of this.rooms.values()) {
+      const role =
+        room.participants.buyer && room.participants.buyer.userId === user.id
+          ? "buyer"
+          : room.participants.seller && room.participants.seller.userId === user.id
+            ? "seller"
+            : room.ownerUserId === user.id
+              ? room.creatorRole
+              : null;
+      if (!role) continue;
+      mine.push({
+        code: room.code,
+        status: room.status,
+        amount: room.amount,
+        fee: room.fee,
+        total: room.total,
+        desc: room.desc,
+        role,
+        creatorRole: room.creatorRole,
+        createdAt: room.createdAt,
+        updatedAt: room.updatedAt
+      });
+    }
+    mine.sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
+    return this.json({ rooms: mine, user: this.publicUser(user) });
+  }
+
+  oauthEnabled(provider) {
+    if (provider === "google") return Boolean(this.env.GOOGLE_CLIENT_ID && this.env.GOOGLE_CLIENT_SECRET);
+    if (provider === "facebook") return Boolean(this.env.FACEBOOK_APP_ID && this.env.FACEBOOK_APP_SECRET);
+    return false;
+  }
+
+  isAllowedReturn(target) {
+    if (!target) return false;
+    try {
+      const url = new URL(target);
+      if (this.env.AUTH_RETURN_ORIGIN && url.origin === this.env.AUTH_RETURN_ORIGIN) return true;
+      if (url.protocol === "https:" && url.hostname === "anuragaming.github.io") return true;
+      if ((url.protocol === "http:" || url.protocol === "https:") && (url.hostname === "localhost" || url.hostname === "127.0.0.1")) return true;
+      return false;
+    } catch {
+      return false;
+    }
+  }
+
+  startOAuth(provider, url) {
+    if (!this.oauthEnabled(provider)) return this.json({ error: "Đăng nhập bằng " + provider + " chưa được cấu hình." }, 404);
+    const returnTo = url.searchParams.get("returnTo") || "";
+    if (!this.isAllowedReturn(returnTo)) return this.json({ error: "Địa chỉ quay lại không hợp lệ." }, 400);
+    const state = randomHex(16);
+    const redirectUri = `${url.origin}/auth/${provider}/callback`;
+    const params = new URLSearchParams({ redirect_uri: redirectUri, state });
+    let target;
+    if (provider === "google") {
+      params.set("client_id", this.env.GOOGLE_CLIENT_ID);
+      params.set("response_type", "code");
+      params.set("scope", "openid email profile");
+      params.set("access_type", "online");
+      params.set("prompt", "select_account");
+      target = `https://accounts.google.com/o/oauth2/v2/auth?${params}`;
+    } else {
+      params.set("client_id", this.env.FACEBOOK_APP_ID);
+      params.set("scope", "email,public_profile");
+      target = `https://www.facebook.com/v19.0/dialog/oauth?${params}`;
+    }
+    return this.state.storage.put(`oauth:${state}`, { provider, returnTo, at: Date.now() }).then(() => Response.redirect(target, 302));
+  }
+
+  async googleProfile(code, redirectUri) {
+    const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        code,
+        client_id: this.env.GOOGLE_CLIENT_ID,
+        client_secret: this.env.GOOGLE_CLIENT_SECRET,
+        redirect_uri: redirectUri,
+        grant_type: "authorization_code"
+      })
+    });
+    if (!tokenRes.ok) throw new Error("google token");
+    const tokenData = await tokenRes.json();
+    const res = await fetch("https://openidconnect.googleapis.com/v1/userinfo", {
+      headers: { Authorization: `Bearer ${tokenData.access_token}` }
+    });
+    if (!res.ok) throw new Error("google userinfo");
+    const profile = await res.json();
+    return { sub: String(profile.sub || ""), email: profile.email || null, name: profile.name || null };
+  }
+
+  async facebookProfile(code, redirectUri) {
+    const tokenUrl = new URL("https://graph.facebook.com/v19.0/oauth/access_token");
+    tokenUrl.searchParams.set("client_id", this.env.FACEBOOK_APP_ID);
+    tokenUrl.searchParams.set("client_secret", this.env.FACEBOOK_APP_SECRET);
+    tokenUrl.searchParams.set("redirect_uri", redirectUri);
+    tokenUrl.searchParams.set("code", code);
+    const tokenRes = await fetch(tokenUrl);
+    if (!tokenRes.ok) throw new Error("facebook token");
+    const tokenData = await tokenRes.json();
+    const meUrl = new URL("https://graph.facebook.com/v19.0/me");
+    meUrl.searchParams.set("fields", "id,name,email");
+    meUrl.searchParams.set("access_token", tokenData.access_token);
+    const res = await fetch(meUrl);
+    if (!res.ok) throw new Error("facebook me");
+    const profile = await res.json();
+    return { sub: String(profile.id || ""), email: profile.email || null, name: profile.name || null };
+  }
+
+  async upsertOAuthUser(provider, profile) {
+    let user = null;
+    for (const candidate of this.users.values()) {
+      if (candidate.providers && candidate.providers[provider] === profile.sub) {
+        user = candidate;
+        break;
+      }
+    }
+    if (!user && profile.email) user = this.users.get(profile.email) || null;
+    if (!user) {
+      const email = profile.email || `${provider}_${profile.sub}@no-email.local`;
+      user = {
+        id: this.newUserId(),
+        email,
+        name: profile.name || email.split("@")[0],
+        pass: null,
+        providers: {},
+        createdAt: nowIso()
+      };
+      this.users.set(email, user);
+    }
+    if (!user.providers) user.providers = {};
+    user.providers[provider] = profile.sub;
+    if (profile.name && user.pass === null) user.name = profile.name;
+    await this.persistAuth();
+    return user;
+  }
+
+  async oauthCallback(provider, request, url) {
+    const code = url.searchParams.get("code") || "";
+    const state = url.searchParams.get("state") || "";
+    const rec = state ? await this.state.storage.get(`oauth:${state}`) : null;
+    if (state) await this.state.storage.delete(`oauth:${state}`);
+    const fail = (message) => {
+      if (rec && rec.returnTo) return Response.redirect(`${rec.returnTo}#auth_error=${encodeURIComponent(message)}`, 302);
+      return this.json({ error: message }, 400);
+    };
+
+    if (!code || !rec || rec.provider !== provider) return fail("Phiên đăng nhập đã hết hạn. Hãy thử lại.");
+    if (Date.now() - rec.at > 10 * 60 * 1000) return fail("Phiên đăng nhập đã hết hạn. Hãy thử lại.");
+
+    const redirectUri = `${url.origin}/auth/${provider}/callback`;
+    let profile;
+    try {
+      profile = provider === "google" ? await this.googleProfile(code, redirectUri) : await this.facebookProfile(code, redirectUri);
+    } catch {
+      return fail("Đăng nhập bằng " + provider + " thất bại. Hãy thử lại.");
+    }
+    if (!profile || !profile.sub) return fail("Không lấy được thông tin tài khoản. Hãy thử lại.");
+
+    const user = await this.upsertOAuthUser(provider, profile);
+    const token = await this.makeSession(user.id);
+    return Response.redirect(`${rec.returnTo}#auth_token=${token}`, 302);
+  }
+
+  async handleHttpRoute(request, url) {
+    const path = url.pathname;
+    try {
+      if (path === "/auth/config" && request.method === "GET") {
+        return this.json({
+          emailPassword: true,
+          captchaSiteKey: this.env.TURNSTILE_SITE_KEY || null,
+          providers: {
+            google: this.oauthEnabled("google"),
+            facebook: this.oauthEnabled("facebook")
+          }
+        });
+      }
+      if (path === "/auth/register" && request.method === "POST") return this.authRegister(request);
+      if (path === "/auth/login" && request.method === "POST") return this.authLogin(request);
+      if (path === "/auth/me" && request.method === "GET") return this.authMe(request);
+      if (path === "/auth/logout" && request.method === "POST") return this.authLogout(request);
+      if (path === "/rooms/mine" && request.method === "GET") return this.roomsMine(request);
+      if (path === "/auth/google" && request.method === "GET") return this.startOAuth("google", url);
+      if (path === "/auth/facebook" && request.method === "GET") return this.startOAuth("facebook", url);
+      if (path === "/auth/google/callback" && request.method === "GET") return this.oauthCallback("google", request, url);
+      if (path === "/auth/facebook/callback" && request.method === "GET") return this.oauthCallback("facebook", request, url);
+    } catch {
+      return this.json({ error: "Máy chủ gặp lỗi. Hãy thử lại." }, 500);
+    }
+    return this.json({ error: "Không tìm thấy." }, 404);
+  }
+
+  async handleAuthMessage(ws, msg) {
+    const user = await this.userFromToken(typeof msg.token === "string" ? msg.token : "");
+    const info = this.infoOf(ws);
+    if (user) {
+      info.user = this.publicUser(user);
+      this.send(ws, { type: "auth_ok", user: info.user });
+    } else {
+      info.user = null;
+      this.send(ws, { type: "auth_error", message: "Phiên đăng nhập đã hết hạn hoặc không hợp lệ." });
+    }
+  }
+
+  handleDeauth(ws) {
+    this.infoOf(ws).user = null;
+    this.send(ws, { type: "auth_ok", user: null });
+  }
+
+  handleResumeUser(ws, msg) {
+    const info = this.infoOf(ws);
+    if (!info.user) {
+      this.sendError(ws, "UNAUTHORIZED", "Hãy đăng nhập để quay lại phòng này.");
+      return;
+    }
+    const code = normalizeCode(msg.code);
+    if (code.length !== 8) {
+      this.sendError(ws, "INVALID_CODE", "Mã phòng cần đủ 8 ký tự chữ và số.");
+      return;
+    }
+    const room = this.rooms.get(code);
+    if (!room) {
+      this.sendError(ws, "ROOM_NOT_FOUND", "Không tìm thấy phòng với mã này.");
+      return;
+    }
+    if (room.status === "cancelled") {
+      this.sendError(ws, "ROOM_CLOSED", "Phòng này đã huỷ.");
+      return;
+    }
+    const role = ["buyer", "seller"].find((r) => room.participants[r] && room.participants[r].userId === info.user.id) || null;
+    if (!role) {
+      this.sendError(ws, "UNAUTHORIZED", "Tài khoản này không phải thành viên của phòng.");
+      return;
+    }
+
+    if (info.roomCode && info.roomCode !== room.code) this.leaveRoomSlot(ws);
+    this.replaceSameRoleSocket(room, role, ws);
+    this.attach(ws, room, role);
+    this.sendJoined(ws, room, role, room.participants[role].token);
+    this.broadcast(room, ws);
+  }
+
   async handleMessage(ws, raw) {
     await this.ready;
     let msg;
@@ -520,7 +996,10 @@ export class RoomHub {
     }
 
     try {
-      if (msg.type === "create") this.handleCreate(ws, msg);
+      if (msg.type === "auth") await this.handleAuthMessage(ws, msg);
+      else if (msg.type === "deauth") this.handleDeauth(ws);
+      else if (msg.type === "resumeUser") this.handleResumeUser(ws, msg);
+      else if (msg.type === "create") this.handleCreate(ws, msg);
       else if (msg.type === "join") this.handleJoin(ws, msg);
       else if (msg.type === "resume") this.handleResume(ws, msg);
       else if (msg.type === "action") this.handleAction(ws, msg);
@@ -538,13 +1017,31 @@ export class RoomHub {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (
+      request.method === "OPTIONS" &&
+      (url.pathname.startsWith("/auth/") || url.pathname === "/rooms/mine")
+    ) {
+      return new Response(null, {
+        status: 204,
+        headers: {
+          "Access-Control-Allow-Origin": "*",
+          "Access-Control-Allow-Headers": "Content-Type, Authorization",
+          "Access-Control-Allow-Methods": "GET, POST, OPTIONS"
+        }
+      });
+    }
     if (url.pathname === "/") {
       return new Response(
         "GDTG WebSocket Worker — kết nối WebSocket tại /ws, kiểm tra máy chủ tại /healthz. Trang giao diện nằm trên Pages, không phải ở đây.",
         { status: 200, headers: { "Content-Type": "text/plain; charset=utf-8" } }
       );
     }
-    if (url.pathname !== "/ws" && url.pathname !== "/healthz") {
+    if (
+      url.pathname !== "/ws" &&
+      url.pathname !== "/healthz" &&
+      !url.pathname.startsWith("/auth/") &&
+      url.pathname !== "/rooms/mine"
+    ) {
       return new Response("Not Found", { status: 404 });
     }
     const stub = env.ROOMS.get(env.ROOMS.idFromName(HUB_NAME));

@@ -49,6 +49,37 @@ Hai cách (chọn một):
 
 Trang đang chạy tốt trên GitHub Pages nên không bắt buộc. Nếu muốn chuyển hẳn sang Cloudflare Pages: tạo Pages project từ cùng repo GitHub này, build command để trống, output directory là `.` (gốc repo). Các file `server.js`, `package.json`, thư mục `cloudflare/` và `node_modules/` không cần cho bản tĩnh nhưng để nguyên cũng không hại.
 
+## Đăng nhập, quay lại phòng & chống robot
+
+Worker có sẵn các đầu mối HTTP (trang gọi từ GitHub Pages sang, đã mở CORS cho `Authorization`):
+
+| Đầu mối | Việc |
+| --- | --- |
+| `GET /auth/config` | Trạng thái tính năng: `captchaSiteKey`, nhà cung cấp OAuth nào đang bật |
+| `POST /auth/register` | Đăng ký email/mật khẩu (mật khẩu ≥ 8 ký tự, băm PBKDF2-SHA256 100k vòng) → trả phiên |
+| `POST /auth/login` | Đăng nhập → trả phiên (30 ngày) |
+| `GET /auth/me` | Thông tin tài khoản từ `Authorization: Bearer <token>` |
+| `POST /auth/logout` | Thu hồi phiên |
+| `GET /rooms/mine` | Danh sách phòng gắn với tài khoản (để quay lại phòng) |
+| `GET /auth/google`, `/auth/facebook` + `/callback` | Luồng OAuth (chỉ khi đã cấu hình khoá) |
+
+Qua WebSocket, client đã đăng nhập gửi `{type:"auth", token}` ngay sau khi nối: phòng tạo/vào lúc này được gắn với tài khoản, để sau đó client dùng `{type:"resumeUser", code}` quay lại phòng từ trình duyệt/thiết bị khác (kể cả sau khi Worker khởi động lại).
+
+### Bật Turnstile (xác minh không phải robot)
+
+1. Dashboard Cloudflare → **Turnstile** → Add site → thêm domain `anuragaming.github.io` (và `localhost` nếu test cục bộ).
+2. Lấy **Site Key** đặt vào biến `TURNSTILE_SITE_KEY`, **Secret Key** đặt vào secret `TURNSTILE_SECRET_KEY` của Worker (Settings → Variables and Secrets).
+3. Chưa đặt secret thì Turnstile tự tắt (vẫn đăng nhập bình thường) — tiện cho môi trường phát triển.
+
+### Bật Google / Facebook
+
+Tạo ứng dụng OAuth ở Google Cloud Console / developers.facebook.com, đặt biến `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` (hoặc `FACEBOOK_APP_ID` + `FACEBOOK_APP_SECRET`) cho Worker, và khai báo redirect URI:
+
+- `https://gdtg.nhatanhngo627.workers.dev/auth/google/callback`
+- `https://gdtg.nhatanhngo627.workers.dev/auth/facebook/callback`
+
+(đổi tên miền nếu Worker của bạn khác). Nút Google/Facebook chỉ hiện trên trang khi biến đã đặt; đăng nhập xong Worker đưa người dùng về lại trang kèm phiên trong URL băm, trang tự cất phiên và xoá băm khỏi URL. Trang trả về được phép mặc định gồm `anuragaming.github.io` và `localhost` — có thể mở thêm bằng biến `AUTH_RETURN_ORIGIN`.
+
 ## Giới hạn cần biết
 
 - **Workers Free** có hạn mức request theo ngày và Durable Object trên free plan cũng có hạn mức riêng — đủ cho test cá nhân/ít người dùng; vượt hạn mức thì bị tạm dừng tới chu kỳ tiếp theo chứ không phát sinh phí bất ngờ.
