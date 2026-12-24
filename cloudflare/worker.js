@@ -532,10 +532,12 @@ export class RoomHub {
       return;
     }
 
+    const sender = room.participants[role];
     const entry = {
       id: randomHex(6),
       at: nowIso(),
       role,
+      name: sender && sender.name ? sender.name : null,
       text
     };
     room.messages.push(entry);

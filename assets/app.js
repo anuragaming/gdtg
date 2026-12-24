@@ -932,13 +932,20 @@
   }
 
   function peopleText(room) {
-    const stateOf = (participant) => {
+    const stateOf = (participant, role) => {
       if (!participant) return "chưa vào phòng";
-      return participant.online ? "đang kết nối" : "đã vào phòng, đang ngoại tuyến";
+      const who =
+        participant.name && myRole === role
+          ? `${participant.name} (bạn)`
+          : participant.name
+            ? participant.name
+            : null;
+      const state = participant.online ? "đang kết nối" : "đã vào phòng, đang ngoại tuyến";
+      return who ? `${who} — ${state}` : state;
     };
     const mine = myRole ? `Bạn là ${ROLE_LABELS[myRole].toLowerCase()}. ` : "";
     const desc = room.desc ? ` Mô tả: ${room.desc}` : "";
-    return `${mine}Người mua: ${stateOf(room.participants.buyer)}. Người bán: ${stateOf(room.participants.seller)}.${desc}`;
+    return `${mine}Người mua: ${stateOf(room.participants.buyer, "buyer")}. Người bán: ${stateOf(room.participants.seller, "seller")}.${desc}`;
   }
 
   function actionsForRoom(room, role) {
@@ -1021,7 +1028,13 @@
       const author = document.createElement("span");
       author.className = "live-chat-author";
       const roleName = ROLE_LABELS[item.role] || "Thành viên";
-      author.textContent = mine ? `Bạn (${roleName})` : roleName;
+      author.textContent = mine
+        ? item.name
+          ? `Bạn (${item.name})`
+          : `Bạn (${roleName})`
+        : item.name
+          ? `${item.name} (${roleName})`
+          : roleName;
       const time = document.createElement("time");
       time.textContent = formatRoomTime(item.at);
       meta.append(author, time);

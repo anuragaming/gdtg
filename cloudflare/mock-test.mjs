@@ -244,6 +244,10 @@ assert(sJ && sJ.room.status === "waiting_peer", "logged-in user created room");
 r = await api("/rooms/mine", { token: tokenLan2 });
 assert(r.status === 200 && r.data.rooms.some((x) => x.code === sJ.room.code && x.role === "buyer"), "rooms/mine lists owned room");
 
+await msgOn(hub2, S1, { type: "chat", text: "xin chào từ phòng có tài khoản" });
+const namedChat = S1.last((m) => m.type === "chat");
+assert(namedChat && namedChat.message.name === "Lan Anh", "chat entry carries account name");
+
 const S2 = new MockSocket();
 await msgOn(hub2, S2, { type: "resumeUser", code: sJ.room.code });
 assert(S2.errorIs("UNAUTHORIZED"), "resumeUser without login rejected");
