@@ -1,0 +1,17 @@
+{
+  "name": "gdtg",
+  "version": "0.2.0",
+  "private": true,
+  "description": "GDTG — Giao diện web giao dịch trung gian (escrow), có WebSocket cho tạo/vào phòng và cập nhật tức thời",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node server/index.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

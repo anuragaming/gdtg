@@ -41,6 +41,10 @@
       </nav>
 
       <div class="header-actions">
+        <button class="ws-pill" id="ws-pill" type="button" hidden aria-live="polite" title="">
+          <span class="ws-dot" aria-hidden="true"></span>
+          <span id="ws-pill-text">Đang kết nối…</span>
+        </button>
         <button class="btn btn-ghost btn-sm header-join" type="button" data-open="join">Vào phòng</button>
         <button class="btn btn-primary btn-sm" type="button" data-open="create">Tạo phòng</button>
         <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="Mở menu">
@@ -468,7 +472,7 @@
     </div>
 
     <div class="wrap footer-bottom">
-      <span>© 2026 GDTG. Bản giao diện xem trước, chưa kết nối máy chủ.</span>
+      <span>© 2026 GDTG. Bản xem trước — khởi chạy server để tạo/vào phòng thật.</span>
       <span>Thiết kế theo quy trình <a href="https://github.com/heydamir/unslop" target="_blank" rel="noopener">unslop</a> của Damir Sokolovsky</span>
     </div>
   </footer>
@@ -502,6 +506,11 @@
         </div>
 
         <div class="field">
+          <label for="create-name">Tên của bạn <span class="optional">không bắt buộc</span></label>
+          <input id="create-name" name="name" type="text" maxlength="60" autocomplete="name" placeholder="Ví dụ: Minh Anh">
+        </div>
+
+        <div class="field">
           <label for="create-desc">Mô tả giao dịch <span class="optional">không bắt buộc</span></label>
           <textarea id="create-desc" name="desc" rows="3" maxlength="200" placeholder="Ví dụ: Tài khoản game, gói thiết kế logo"></textarea>
         </div>
@@ -512,7 +521,8 @@
           <div class="ledger-row is-total"><dt>Người mua thanh toán</dt><i class="leader" aria-hidden="true"></i><dd class="num" id="create-total">0đ</dd></div>
         </dl>
 
-        <button class="btn btn-primary btn-block" type="submit">Tạo phòng</button>
+        <p class="field-error" id="create-room-error" hidden></p>
+        <button class="btn btn-primary btn-block" type="submit" id="create-submit">Tạo phòng</button>
       </form>
 
       <div class="dialog-result" id="create-result" hidden>
@@ -544,7 +554,12 @@
           <p class="field-hint" id="join-code-hint">Mã gồm 8 ký tự chữ và số, không có dấu cách.</p>
           <p class="field-error" id="join-code-error" hidden>Mã phòng cần đủ 8 ký tự chữ và số.</p>
         </div>
-        <button class="btn btn-primary btn-block" type="submit">Vào phòng</button>
+        <div class="field">
+          <label for="join-name">Tên của bạn <span class="optional">không bắt buộc</span></label>
+          <input id="join-name" name="name" type="text" maxlength="60" autocomplete="name" placeholder="Ví dụ: Minh Anh">
+        </div>
+        <p class="field-error" id="join-room-error" hidden></p>
+        <button class="btn btn-primary btn-block" type="submit" id="join-submit">Vào phòng</button>
       </form>
 
       <div class="dialog-result" id="join-result" hidden>
@@ -569,6 +584,52 @@
     </div>
   </dialog>
 
+
+  <dialog class="dialog dialog-room" id="dialog-room" aria-labelledby="room-title">
+    <div class="dialog-inner">
+      <header class="dialog-head">
+        <h2 id="room-title">Phòng giao dịch</h2>
+        <button class="icon-btn dialog-close" type="button" aria-label="Đóng">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </header>
+
+      <div class="dialog-body">
+        <div class="room-live-head">
+          <span class="room-live-codeblock">
+            <span class="meta-label">Mã phòng</span>
+            <span class="room-code-live" id="room-code"></span>
+          </span>
+          <span class="status status-awaiting" id="room-status"><span class="status-dot" aria-hidden="true"></span><span id="room-status-text"></span></span>
+        </div>
+
+        <dl class="ledger room-live-ledger">
+          <div class="ledger-row"><dt>Người bán nhận</dt><i class="leader" aria-hidden="true"></i><dd class="num" id="room-net">—</dd></div>
+          <div class="ledger-row"><dt>Phí dịch vụ</dt><i class="leader" aria-hidden="true"></i><dd class="num" id="room-fee">—</dd></div>
+          <div class="ledger-row is-total"><dt>Người mua thanh toán</dt><i class="leader" aria-hidden="true"></i><dd class="num" id="room-total">—</dd></div>
+        </dl>
+
+        <div class="room-parties" id="room-parties"></div>
+
+        <p class="room-live-desc" id="room-desc" hidden></p>
+
+        <div class="room-actions" id="room-actions"></div>
+
+        <p class="room-live-note" id="room-live-note">Chế độ mô phỏng — chưa có tiền thật được chuyển. Dùng hai cửa sổ hoặc hai thiết bị để thử hai vai trò.</p>
+
+        <section class="room-timeline-wrap" aria-labelledby="room-timeline-title">
+          <h3 id="room-timeline-title">Lịch sử hoạt động</h3>
+          <ol class="room-timeline" id="room-timeline"></ol>
+        </section>
+
+        <div class="result-actions">
+          <button class="btn btn-primary" type="button" id="room-copy-code">Sao chép mã</button>
+          <button class="btn btn-secondary" type="button" id="room-leave">Rời phòng</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
   <dialog class="dialog dialog-sm" id="dialog-info" aria-labelledby="info-title">
     <div class="dialog-inner">
       <header class="dialog-head">
@@ -583,6 +644,7 @@
     </div>
   </dialog>
 
+  <script src="assets/realtime.js" defer></script>
   <script src="assets/app.js" defer></script>
 </body>
 </html>

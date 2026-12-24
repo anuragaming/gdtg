@@ -349,6 +349,24 @@
   const createdSummary = document.getElementById("created-summary");
   const copyCreated = document.getElementById("copy-created");
   const createAgain = document.getElementById("create-again");
+  const createName = document.getElementById("create-name");
+  const createDesc = document.getElementById("create-desc");
+  const createSubmit = document.getElementById("create-submit");
+  const createRoomError = document.getElementById("create-room-error");
+
+  function setBusy(button, busy, busyLabel, idleLabel) {
+    if (!button) return;
+    if (!button.dataset.idleLabel) button.dataset.idleLabel = button.textContent;
+    if (busy) {
+      button.disabled = true;
+      button.classList.add("is-busy");
+      button.textContent = busyLabel || "Đang gửi…";
+    } else {
+      button.disabled = false;
+      button.classList.remove("is-busy");
+      button.textContent = idleLabel || button.dataset.idleLabel || "";
+    }
+  }
 
   function updateCreateSummary() {
     if (!createAmount) return;
@@ -365,6 +383,11 @@
     createAmount.value = "";
     createForm.hidden = false;
     createResult.hidden = true;
+    setBusy(createSubmit, false);
+    if (createRoomError) {
+      createRoomError.hidden = true;
+      createRoomError.textContent = "";
+    }
     const field = createAmount.closest(".field");
     field.classList.remove("has-error");
     document.getElementById("create-amount-error").hidden = true;
@@ -388,7 +411,7 @@
   if (createForm) {
     createAmount.addEventListener("input", updateCreateSummary);
 
-    createForm.addEventListener("submit", (event) => {
+    createForm.addEventListener("submit", async (event) => {
       event.preventDefault();
       const amount = parseVnd(createAmount.value);
       if (amount <= 0) {
@@ -397,6 +420,31 @@
         document.getElementById("create-amount-error").hidden = false;
         createAmount.focus();
         return;
+      }
+
+      const rt = window.GDTGRealtime;
+      if (rt && await rt.waitOnline(2500)) {
+        if (createRoomError) createRoomError.hidden = true;
+        setBusy(createSubmit, true, "Đang tạo phòng…");
+        try {
+          const role = (createForm.querySelector('input[name="role"]:checked') || createForm.querySelector('input[name="role"]')).value;
+          const room = await rt.createRoom({
+            role,
+            amount,
+            desc: createDesc ? createDesc.value.trim() : "",
+            name: createName ? createName.value.trim() : "",
+          });
+          closeDialog(createDialog);
+          openLiveRoom(room);
+          return;
+        } catch (err) {
+          setBusy(createSubmit, false);
+          if (createRoomError) {
+            createRoomError.textContent = err.message || "Không tạo được phòng.";
+            createRoomError.hidden = false;
+          }
+          return;
+        }
       }
 
       const fee = calcFee(amount);
@@ -446,6 +494,9 @@
   const joinCode = document.getElementById("join-code");
   const joinCodeLabel = document.getElementById("join-code-label");
   const joinAgain = document.getElementById("join-again");
+  const joinName = document.getElementById("join-name");
+  const joinSubmit = document.getElementById("join-submit");
+  const joinRoomError = document.getElementById("join-room-error");
 
   function resetJoinDialog() {
     if (!joinForm) return;
@@ -453,6 +504,11 @@
     joinCode.value = "";
     joinForm.hidden = false;
     joinResult.hidden = true;
+    setBusy(joinSubmit, false);
+    if (joinRoomError) {
+      joinRoomError.hidden = true;
+      joinRoomError.textContent = "";
+    }
     const field = joinCode.closest(".field");
     field.classList.remove("has-error");
     document.getElementById("join-code-error").hidden = true;
@@ -466,7 +522,7 @@
       document.getElementById("join-code-error").hidden = true;
     });
 
-    joinForm.addEventListener("submit", (event) => {
+    joinForm.addEventListener("submit", async (event) => {
       event.preventDefault();
       const code = joinCode.value.trim().toUpperCase();
       if (!/^[A-Z0-9]{8}$/.test(code)) {
@@ -476,6 +532,29 @@
         joinCode.focus();
         return;
       }
+
+      const rt = window.GDTGRealtime;
+      if (rt && await rt.waitOnline(2500)) {
+        if (joinRoomError) joinRoomError.hidden = true;
+        setBusy(joinSubmit, true, "Đang vào phòng…");
+        try {
+          const room = await rt.joinRoom({
+            code,
+            name: joinName ? joinName.value.trim() : "",
+          });
+          closeDialog(joinDialog);
+          openLiveRoom(room);
+          return;
+        } catch (err) {
+          setBusy(joinSubmit, false);
+          if (joinRoomError) {
+            joinRoomError.textContent = err.message || "Không vào được phòng.";
+            joinRoomError.hidden = false;
+          }
+          return;
+        }
+      }
+
       joinCodeLabel.textContent = code;
       joinForm.hidden = true;
       joinResult.hidden = false;
@@ -579,6 +658,291 @@
 
     window.addEventListener("resize", () => {
       if (window.innerWidth > 920 && !mobileMenu.hidden) closeMobileMenu();
+    });
+  }
+
+  /* Live room (WebSocket) */
+
+  const wsPill = document.getElementById("ws-pill");
+  const wsPillText = document.getElementById("ws-pill-text");
+  const roomDialog = document.getElementById("dialog-room");
+  const roomCodeEl = document.getElementById("room-code");
+  const roomStatusEl = document.getElementById("room-status");
+  const roomStatusText = document.getElementById("room-status-text");
+  const roomNetEl = document.getElementById("room-net");
+  const roomFeeEl = document.getElementById("room-fee");
+  const roomTotalEl = document.getElementById("room-total");
+  const roomPartiesEl = document.getElementById("room-parties");
+  const roomDescEl = document.getElementById("room-desc");
+  const roomActionsEl = document.getElementById("room-actions");
+  const roomNoteEl = document.getElementById("room-live-note");
+  const roomTimelineEl = document.getElementById("room-timeline");
+  const roomCopyBtn = document.getElementById("room-copy-code");
+  const roomLeaveBtn = document.getElementById("room-leave");
+
+  const rt = window.GDTGRealtime || null;
+  let currentRoom = null;
+  let liveBusyAction = null;
+  let liveActionError = "";
+  let liveRoomShown = false;
+
+  const STATUS_KEY = {
+    awaiting_payment: "awaiting",
+    paid: "paid",
+    shipped: "shipped",
+    completed: "completed",
+    cancelled: "cancelled",
+  };
+
+  function escapeHtml(text) {
+    return String(text).replace(/[&<>"']/g, (ch) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+    }[ch]));
+  }
+
+  function initialsOf(name) {
+    const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return "?";
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  }
+
+  function partyJoined(room, role) {
+    return (room.events || []).some((e) => e.type === "joined" && e.role === role);
+  }
+
+  function roleLabel(role) {
+    return role === "buyer" ? "Người mua" : "Người bán";
+  }
+
+  function renderParty(role, party, joined) {
+    const name = (party && party.name) || "";
+    const online = !!(party && party.online);
+    const you = !!(party && party.you);
+    const displayName = name || (you ? "Bạn" : "—");
+    const presence = online ? "Đang online" : joined ? "Đã rời" : "Chờ tham gia";
+    const presenceClass = online ? "room-party-presence is-online" : "room-party-presence";
+    const nameClass = name ? "room-party-name" : "room-party-name is-pending";
+    const suffix = you ? " · bạn" : "";
+    return `
+      <div class="room-party">
+        <span class="monogram" aria-hidden="true">${escapeHtml(initialsOf(name))}</span>
+        <div>
+          <span class="party-role">${roleLabel(role)}</span>
+          <span class="room-party-meta">
+            <span class="${nameClass}">${escapeHtml(displayName)}${escapeHtml(suffix)}</span>
+          </span>
+          <span class="${presenceClass}">${presence}</span>
+        </div>
+      </div>`;
+  }
+
+  function renderTimeline(room) {
+    const events = (room.events || []).slice().sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 20);
+    if (!events.length) {
+      roomTimelineEl.innerHTML = `<li class="tl-empty">Chưa có hoạt động</li>`;
+      return;
+    }
+    roomTimelineEl.innerHTML = events.map((e) => {
+      const time = (() => {
+        try {
+          return new Date(e.at).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+        } catch {
+          return "";
+        }
+      })();
+      return `<li class="tl-item"><span class="tl-time">${escapeHtml(time)}</span><span class="tl-text">${escapeHtml(e.text)}</span></li>`;
+    }).join("");
+  }
+
+  function renderActions(room) {
+    const you = room.you;
+    const status = room.status;
+    const hints = {
+      awaiting_payment: you === "seller" ? "Đang chờ người mua thanh toán…" : "",
+      paid: you === "buyer" ? "Đang chờ người bán bàn giao…" : "",
+      shipped: you === "seller" ? "Đang chờ người mua xác nhận…" : "",
+    };
+
+    if (status === "completed") {
+      roomActionsEl.innerHTML = `<span class="room-note-line">Phòng đã hoàn tất — tiền đã được chuyển cho người bán.</span>`;
+      return;
+    }
+    if (status === "cancelled") {
+      roomActionsEl.innerHTML = `<span class="room-note-line">Phòng đã bị huỷ.</span>`;
+      return;
+    }
+
+    let html = "";
+    const hint = hints[status] || "";
+    if (you === "buyer" && status === "awaiting_payment") {
+      html += `<button class="btn btn-primary" type="button" data-room-action="pay">${liveBusyAction === "pay" ? "Đang xử lý…" : "Xác nhận đã thanh toán"}</button>`;
+    }
+    if (you === "seller" && status === "paid") {
+      html += `<button class="btn btn-primary" type="button" data-room-action="ship">${liveBusyAction === "ship" ? "Đang xử lý…" : "Xác nhận đã bàn giao"}</button>`;
+    }
+    if (you === "buyer" && status === "shipped") {
+      html += `<button class="btn btn-primary" type="button" data-room-action="confirm">${liveBusyAction === "confirm" ? "Đang xử lý…" : "Xác nhận đã nhận & tất toán"}</button>`;
+    }
+    if ((you === "buyer" || you === "seller") && (status === "awaiting_payment" || status === "paid")) {
+      html += `<button class="btn btn-ghost btn-sm" type="button" data-room-action="cancel">Huỷ phòng</button>`;
+    }
+    if (hint && !liveBusyAction) {
+      html += `<span class="room-note-line">${escapeHtml(hint)}</span>`;
+    }
+    if (liveActionError) {
+      html += `<span class="room-note-line" style="color:#b42318">${escapeHtml(liveActionError)}</span>`;
+    }
+    roomActionsEl.innerHTML = html || `<span class="room-note-line">Đang cập nhật…</span>`;
+
+    roomActionsEl.querySelectorAll("[data-room-action]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const action = btn.dataset.roomAction;
+        if (liveBusyAction) return;
+        if (action === "cancel" && !window.confirm("Bạn có chắc muốn huỷ phòng này?")) return;
+        liveBusyAction = action;
+        liveActionError = "";
+        renderActions(currentRoom);
+        try {
+          await rt.sendAction(action);
+        } catch (err) {
+          liveActionError = err.message || "Không thực hiện được thao tác.";
+        } finally {
+          liveBusyAction = null;
+          renderActions(currentRoom);
+        }
+      });
+    });
+  }
+
+  function renderRoom(room) {
+    currentRoom = room;
+    if (!room) return;
+    const key = STATUS_KEY[room.status] || "awaiting";
+    roomStatusEl.className = "status status-" + key;
+    roomStatusText.textContent = room.statusLabel || "—";
+    roomCodeEl.textContent = room.code || "";
+
+    roomNetEl.textContent = formatVnd(room.amount || 0);
+    roomFeeEl.textContent = formatVnd(room.fee || 0);
+    roomTotalEl.textContent = formatVnd(room.total || 0);
+
+    roomPartiesEl.innerHTML =
+      renderParty("buyer", room.buyer, partyJoined(room, "buyer")) +
+      renderParty("seller", room.seller, partyJoined(room, "seller"));
+
+    if (room.desc) {
+      roomDescEl.hidden = false;
+      roomDescEl.textContent = room.desc;
+    } else {
+      roomDescEl.hidden = true;
+      roomDescEl.textContent = "";
+    }
+
+    roomNoteEl.textContent = room.status === "completed"
+      ? "Phòng đã hoàn tất — tiền đã được chuyển cho người bán (mô phỏng)."
+      : room.status === "cancelled"
+        ? "Phòng đã bị huỷ (mô phỏng)."
+        : "Chế độ mô phỏng — chưa có tiền thật được chuyển. Dùng hai cửa sổ hoặc hai thiết bị để thử hai vai trò.";
+
+    renderTimeline(room);
+    renderActions(room);
+    renderPill();
+  }
+
+  function renderPill() {
+    if (!wsPill) return;
+    if (!rt) {
+      wsPill.hidden = true;
+      return;
+    }
+    const st = rt.state;
+    wsPill.hidden = false;
+    wsPill.classList.remove("ws-pill--online", "ws-pill--connecting", "ws-pill--offline");
+    if (st === "online") {
+      wsPill.classList.add("ws-pill--online");
+      const code = currentRoom ? currentRoom.code : "";
+      wsPillText.textContent = code ? `Phòng: ${code}` : "Trực tiếp";
+      wsPill.setAttribute("aria-label", code ? `Phòng ${code} — nhấn để mở phòng` : "Đang kết nối — nhấn để xem lại");
+      wsPill.title = code ? "Mở phòng giao dịch" : "Đã kết nối đến máy chủ GDTG";
+    } else if (st === "connecting") {
+      wsPill.classList.add("ws-pill--connecting");
+      wsPillText.textContent = "Đang kết nối…";
+      wsPill.removeAttribute("aria-label");
+      wsPill.title = "Đang kết nối đến máy chủ GDTG…";
+    } else {
+      wsPill.classList.add("ws-pill--offline");
+      wsPillText.textContent = "Xem trước";
+      wsPill.removeAttribute("aria-label");
+      wsPill.title = "Chưa kết nối đến máy chủ — nhấn để thử lại";
+    }
+  }
+
+  function openLiveRoom(room) {
+    currentRoom = room;
+    renderRoom(room);
+    if (liveRoomShown) return; // đã mở — chỉ làm mới nội dung
+    liveRoomShown = true;
+    openDialog(roomDialog);
+  }
+
+  if (wsPill) {
+    wsPill.addEventListener("click", () => {
+      if (!rt) return;
+      if (rt.state === "online" && currentRoom) {
+        liveRoomShown = true;
+        renderRoom(currentRoom);
+        openDialog(roomDialog);
+        return;
+      }
+      rt.retry();
+    });
+  }
+
+  if (rt && roomDialog) {
+    roomDialog.addEventListener("close", () => { liveRoomShown = false; });
+    rt.onState(() => renderPill());
+    rt.onRoom((room) => {
+      currentRoom = room;
+      if (liveRoomShown) {
+        renderRoom(room);
+      } else {
+        renderPill();
+      }
+    });
+    rt.onError((message) => {
+      // lỗi không kèm thao tác — hiện cảnh báo nếu phòng đang mở
+      if (liveRoomShown && currentRoom) {
+        liveActionError = message;
+        renderActions(currentRoom);
+      }
+    });
+  }
+
+  if (roomCopyBtn) {
+    let copyTimer = null;
+    roomCopyBtn.addEventListener("click", async () => {
+      if (!currentRoom) return;
+      const ok = await copyText(currentRoom.code);
+      if (!ok) return;
+      roomCopyBtn.textContent = "Đã sao chép";
+      window.clearTimeout(copyTimer);
+      copyTimer = window.setTimeout(() => {
+        roomCopyBtn.textContent = "Sao chép mã";
+      }, 1600);
+    });
+  }
+
+  if (roomLeaveBtn) {
+    roomLeaveBtn.addEventListener("click", () => {
+      if (!rt) return;
+      rt.leaveRoom();
+      currentRoom = null;
+      liveActionError = "";
+      liveBusyAction = null;
+      liveRoomShown = false;
+      closeDialog(roomDialog);
+      renderPill();
     });
   }
 })();
