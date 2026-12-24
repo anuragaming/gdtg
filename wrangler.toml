@@ -1,7 +1,7 @@
 # GDTG WebSocket trên Cloudflare Workers + Durable Object.
-# Deploy: npx wrangler deploy   (chạy trong thư mục cloudflare/)
+# Deploy từ gốc repo (kể cả qua Workers Builds trên dashboard): npx wrangler deploy
 name = "gdtg-ws"
-main = "worker.js"
+main = "cloudflare/worker.js"
 compatibility_date = "2025-01-01"
 workers_dev = true
 

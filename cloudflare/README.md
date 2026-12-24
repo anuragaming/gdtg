@@ -17,13 +17,14 @@ Trình duyệt ──wss────> Worker gdtg-ws (/ws)
 
 ## Deploy Worker
 
-Cần tài khoản Cloudflare và công cụ `wrangler` (chạy bằng `npx`, không cần cài sẵn):
+Cần tài khoản Cloudflare và công cụ `wrangler` (chạy bằng `npx`, không cần cài sẵn). Lệnh chạy ở **gốc repo** (nơi có `wrangler.toml`):
 
 ```bash
-cd cloudflare
-npx wrangler login     # mở trình duyệt, đăng nhập Cloudflare (lần đầu)
+npx wrangler login     # mở trình duyệt, đăng nhập Cloudflare (lần đầu, khi chạy bằng máy tính)
 npx wrangler deploy
 ```
+
+Qua dashboard Cloudflare (Workers Builds nối GitHub): chọn repo này, **Build command để trống**, giữ nguyên lệnh deploy mặc định `npx wrangler deploy` rồi bấm Deploy — `wrangler.toml` ở gốc repo sẽ được tự nhận.
 
 Xong sẽ nhận URL kiểu `https://gdtg-ws.<tài-khoản>.workers.dev`, endpoint WebSocket là:
 
@@ -63,5 +64,5 @@ node cloudflare/mock-test.mjs
 Test này giả lập tối thiểu runtime Durable Object ngay trong Node (socket giả + storage giả) và chạy toàn bộ luồng phòng/chat/resume qua restart. Muốn kiểm tra đóng gói trước khi deploy:
 
 ```bash
-cd cloudflare && npx wrangler deploy --dry-run
+npx wrangler deploy --dry-run   # chạy ở gốc repo
 ```

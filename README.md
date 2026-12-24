@@ -36,7 +36,7 @@ GitHub Pages là bản tĩnh nên không chạy được WebSocket: mở ở đ�
 
 ### Chạy WebSocket trên Cloudflare Workers + Pages
 
-Thư mục `cloudflare/` chứa bản Worker tương đương `server.js` (cùng giao thức): một Durable Object giữ toàn bộ phòng và lưu bền vào DO storage — phòng không mất khi Worker khởi động lại. Deploy bằng `npx wrangler deploy` trong thư mục `cloudflare/`, rồi nối trang tới endpoint `wss://.../ws` bằng tham số `?ws=` hoặc thẻ meta `gdtg-ws-url` trong `index.html`. Trang tĩnh có thể để nguyên trên GitHub Pages hoặc chuyển sang Cloudflare Pages. Chi tiết và giới hạn free tier: xem `cloudflare/README.md`.
+Thư mục `cloudflare/` chứa bản Worker tương đương `server.js` (cùng giao thức), còn `wrangler.toml` ở gốc repo để deploy được cả bằng CLI lẫn Workers Builds trên dashboard: một Durable Object giữ toàn bộ phòng và lưu bền vào DO storage — phòng không mất khi Worker khởi động lại. Deploy bằng `npx wrangler deploy` từ gốc repo (hoặc nối repo vào Workers Builds, build command để trống), rồi nối trang tới endpoint `wss://.../ws` bằng tham số `?ws=` hoặc thẻ meta `gdtg-ws-url` trong `index.html`. Trang tĩnh có thể để nguyên trên GitHub Pages hoặc chuyển sang Cloudflare Pages. Chi tiết và giới hạn free tier: xem `cloudflare/README.md`.
 
 ## Giao diện đã có
 
