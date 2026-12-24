@@ -263,6 +263,25 @@ await msgOn(hub2, S3, { type: "auth", token: token2 });
 await msgOn(hub2, S3, { type: "resumeUser", code: sJ.room.code });
 assert(S3.errorIs("UNAUTHORIZED"), "other account cannot resume room");
 
+// filling the seller slot, then: stranger by code still ROOM_FULL, member by code rejoins own slot
+const SG = new MockSocket();
+await msgOn(hub2, SG, { type: "join", code: sJ.room.code });
+assert(SG.joined() && SG.joined().role === "seller", "guest fills seller slot");
+const S4 = new MockSocket();
+await msgOn(hub2, S4, { type: "auth", token: token2 });
+await msgOn(hub2, S4, { type: "join", code: sJ.room.code });
+assert(S4.errorIs("ROOM_FULL"), "stranger joining a full room still gets ROOM_FULL");
+const S5 = new MockSocket();
+await msgOn(hub2, S5, { type: "auth", token: tokenLan2 });
+await msgOn(hub2, S5, { type: "join", code: sJ.room.code });
+assert(S5.joined() && S5.joined().role === "buyer", "member rejoining by code reconnects own slot instead of ROOM_FULL");
+assert(S1.last((m) => m.type === "replaced"), "previous socket replaced on code rejoin");
+
+// guest token rejoin by code (main room is seller=A via tokenA)
+const TJ = new MockSocket();
+await msgOn(hub2, TJ, { type: "join", code, token: tokenA });
+assert(TJ.joined() && TJ.joined().role === "seller", "saved room token rejoins own slot by code");
+
 // sessions + users survive restart (hub3 on same storage)
 const hub3 = new RoomHub(state, {});
 await hub3.ready;

@@ -340,6 +340,7 @@
   /* Create and join rooms — live WebSocket when a server is available, preview fallback otherwise */
 
   const SESSION_KEY = "gdtg-live-room";
+  const MY_ROOMS_KEY = "gdtg-my-rooms-v1";
   const STATUS_LABELS = {
     waiting_peer: "Chờ đối tác vào phòng",
     awaiting_payment: "Chờ người mua thanh toán",
@@ -499,15 +500,67 @@
   }
 
   function loadSavedRoom() {
+    // Ưu tiên sessionStorage (mở lại đúng thẻ), rồi localStorage (đóng tab/mở thẻ mới vẫn quay lại được).
+    const storages = [];
+    try { storages.push(window.sessionStorage); } catch { /* ignore */ }
+    try { storages.push(window.localStorage); } catch { /* ignore */ }
+    for (const storage of storages) {
+      try {
+        const raw = storage.getItem(SESSION_KEY);
+        if (!raw) continue;
+        const saved = JSON.parse(raw);
+        if (!saved || typeof saved.code !== "string" || typeof saved.token !== "string") continue;
+        if (saved.role !== "buyer" && saved.role !== "seller") continue;
+        return saved;
+      } catch {
+        /* thử storage tiếp theo */
+      }
+    }
+    return null;
+  }
+
+  function loadMyRooms() {
     try {
-      const raw = window.sessionStorage.getItem(SESSION_KEY);
-      if (!raw) return null;
-      const saved = JSON.parse(raw);
-      if (!saved || typeof saved.code !== "string" || typeof saved.token !== "string") return null;
-      if (saved.role !== "buyer" && saved.role !== "seller") return null;
-      return saved;
+      const parsed = JSON.parse(window.localStorage.getItem(MY_ROOMS_KEY) || "[]");
+      if (!Array.isArray(parsed)) return [];
+      return parsed.filter((item) => item && typeof item.code === "string").slice(0, 10);
     } catch {
-      return null;
+      return [];
+    }
+  }
+
+  function forgetMyRoom(code) {
+    if (!code) return;
+    try {
+      const list = loadMyRooms().filter((item) => item.code !== code);
+      window.localStorage.setItem(MY_ROOMS_KEY, JSON.stringify(list));
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function rememberRoom() {
+    if (!currentRoom || !myRole) return;
+    if (currentRoom.status === "cancelled") {
+      forgetMyRoom(currentRoom.code);
+      return;
+    }
+    const list = loadMyRooms().filter((item) => item.code !== currentRoom.code);
+    list.unshift({
+      code: currentRoom.code,
+      role: myRole,
+      token: myToken || undefined,
+      amount: currentRoom.amount,
+      desc: currentRoom.desc || "",
+      status: currentRoom.status,
+      creatorRole: currentRoom.creatorRole,
+      origin: roomOrigin === "create" ? "create" : "join",
+      updatedAt: Date.now()
+    });
+    try {
+      window.localStorage.setItem(MY_ROOMS_KEY, JSON.stringify(list.slice(0, 10)));
+    } catch {
+      /* ignore */
     }
   }
 
@@ -517,24 +570,20 @@
       clearSavedRoom();
       return;
     }
-    try {
-      window.sessionStorage.setItem(SESSION_KEY, JSON.stringify({
-        code: currentRoom.code,
-        role: myRole,
-        token: myToken,
-        origin: roomOrigin === "create" ? "create" : "join"
-      }));
-    } catch {
-      /* session storage is optional */
-    }
+    const payload = JSON.stringify({
+      code: currentRoom.code,
+      role: myRole,
+      token: myToken,
+      origin: roomOrigin === "create" ? "create" : "join"
+    });
+    try { window.sessionStorage.setItem(SESSION_KEY, payload); } catch { /* ignore */ }
+    try { window.localStorage.setItem(SESSION_KEY, payload); } catch { /* ignore */ }
+    rememberRoom();
   }
 
   function clearSavedRoom() {
-    try {
-      window.sessionStorage.removeItem(SESSION_KEY);
-    } catch {
-      /* ignore */
-    }
+    try { window.sessionStorage.removeItem(SESSION_KEY); } catch { /* ignore */ }
+    try { window.localStorage.removeItem(SESSION_KEY); } catch { /* ignore */ }
   }
 
   function setConnStatus(state) {
@@ -929,8 +978,10 @@
   }
 
   function leaveRoom() {
+    const code = currentRoom ? currentRoom.code : null;
     if (socketReady && currentRoom) sendWs({ type: "leave" });
     clearRoomLocal();
+    forgetMyRoom(code);
   }
 
   function peopleText(room) {
@@ -1120,6 +1171,7 @@
       return;
     }
 
+    rememberRoom();
     const label = statusLabel(currentRoom.status);
     const offlineNote = sessionReplaced
       ? "Phiên này đã được mở ở nơi khác. Tải lại trang để tiếp tục tại đây, hoặc bấm “Rời phòng” để rời khỏi phòng."
@@ -1417,7 +1469,12 @@
       await waitForResumeIdle();
       pendingKind = "join";
       pendingPayload = { code };
-      if (!sendWs({ type: "join", code })) throw new Error("ws-send-failed");
+      const joinMsg = { type: "join", code };
+      // Vào lại bằng mã khi slot cũ vẫn là của mình (đã lưu token): nối lại đúng vai
+      // thay vì bị báo phòng đã đủ hai người.
+      const savedForJoin = loadSavedRoom();
+      if (savedForJoin && savedForJoin.code === code && savedForJoin.token) joinMsg.token = savedForJoin.token;
+      if (!sendWs(joinMsg)) throw new Error("ws-send-failed");
       pendingTimer = window.setTimeout(() => {
         if (pendingKind !== "join") return;
         clearPending();
@@ -1638,8 +1695,9 @@
       button.hidden = Boolean(authUser);
     });
     if (authChip) {
-      authChip.hidden = !authUser;
-      authChip.textContent = authUser ? authUser.name || authUser.email : "";
+      const hasLocalRooms = loadMyRooms().length > 0;
+      authChip.hidden = !authUser && !hasLocalRooms;
+      authChip.textContent = authUser ? authUser.name || authUser.email : "Phòng của tôi";
       authChip.title = authUser ? authUser.email : "";
     }
   }
@@ -1820,53 +1878,68 @@
     showRoomsError("");
     roomsList.innerHTML = "";
     if (roomsEmpty) roomsEmpty.hidden = true;
-    try {
-      const data = await apiFetch("/rooms/mine");
-      if (data.user) {
-        authUser = data.user;
-        try {
-          window.localStorage.setItem(AUTH_USER_KEY, JSON.stringify(authUser));
-        } catch {
-          /* ignore */
-        }
-        updateAuthUI();
-      }
-      const rooms = Array.isArray(data.rooms) ? data.rooms : [];
-      if (roomsEmpty) roomsEmpty.hidden = rooms.length > 0;
-      for (const room of rooms) {
-        const li = document.createElement("li");
-        li.className = "room-item";
-        const main = document.createElement("div");
-        main.className = "room-item-main";
-        const codeEl = document.createElement("div");
-        codeEl.className = "room-item-code";
-        codeEl.textContent = room.code;
-        const meta = document.createElement("p");
-        meta.className = "room-item-meta";
-        const roleLabel = ROLE_LABELS[room.role] ? ROLE_LABELS[room.role].toLowerCase() : room.role;
-        meta.textContent = `${statusLabel(room.status)} · ${formatVnd(room.amount)} · Bạn là ${roleLabel}${room.desc ? ` · ${room.desc}` : ""}`;
-        main.append(codeEl, meta);
-        const button = document.createElement("button");
-        button.type = "button";
-        const cancelled = room.status === "cancelled";
-        button.className = cancelled ? "btn btn-secondary" : "btn btn-primary btn-sm";
-        button.textContent = cancelled ? "Đã huỷ" : "Vào phòng";
-        button.disabled = cancelled;
-        button.addEventListener("click", () => resumeRoom(room.code));
-        li.append(main, button);
-        roomsList.appendChild(li);
-      }
-    } catch (error) {
-      showRoomsError(error && error.message ? error.message : "Không tải được danh sách phòng.");
-      if (roomsEmpty) roomsEmpty.hidden = false;
+
+    // Gộp phòng lưu trên thiết bị này (khách hoặc đã đăng nhập) với phòng của tài khoản trên máy chủ.
+    const merged = new Map();
+    for (const item of loadMyRooms()) {
+      merged.set(item.code, { ...item, source: "local" });
     }
+
+    if (authUser) {
+      try {
+        const data = await apiFetch("/rooms/mine");
+        if (data.user) {
+          authUser = data.user;
+          try {
+            window.localStorage.setItem(AUTH_USER_KEY, JSON.stringify(authUser));
+          } catch {
+            /* ignore */
+          }
+          updateAuthUI();
+        }
+        for (const room of Array.isArray(data.rooms) ? data.rooms : []) {
+          const local = merged.get(room.code);
+          merged.set(room.code, { ...room, token: local ? local.token : undefined, source: "server" });
+        }
+      } catch (error) {
+        showRoomsError(error && error.message ? error.message : "Không tải được danh sách phòng từ máy chủ.");
+      }
+    }
+
+    const rooms = [...merged.values()].sort(
+      (a, b) => new Date(b.updatedAt || 0).getTime() - new Date(a.updatedAt || 0).getTime()
+    );
+    if (roomsEmpty) roomsEmpty.hidden = rooms.length > 0;
+    for (const room of rooms) {
+      const li = document.createElement("li");
+      li.className = "room-item";
+      const main = document.createElement("div");
+      main.className = "room-item-main";
+      const codeEl = document.createElement("div");
+      codeEl.className = "room-item-code";
+      codeEl.textContent = room.code;
+      const meta = document.createElement("p");
+      meta.className = "room-item-meta";
+      const roleLabel = ROLE_LABELS[room.role] ? ROLE_LABELS[room.role].toLowerCase() : room.role;
+      meta.textContent = `${statusLabel(room.status)} · ${formatVnd(room.amount)} · Bạn là ${roleLabel}${room.desc ? ` · ${room.desc}` : ""}`;
+      main.append(codeEl, meta);
+      const button = document.createElement("button");
+      button.type = "button";
+      const cancelled = room.status === "cancelled";
+      button.className = cancelled ? "btn btn-secondary" : "btn btn-primary btn-sm";
+      button.textContent = cancelled ? "Đã huỷ" : "Vào phòng";
+      button.disabled = cancelled;
+      button.addEventListener("click", () => {
+        if (authUser && room.source === "server") resumeRoom(room.code);
+        else resumeStoredRoom(room);
+      });
+      li.append(main, button);
+      roomsList.appendChild(li);
+    }
+    updateAuthUI();
   }
 
   async function openRoomsDialog() {
-    if (!authUser) {
-      openAuthDialog();
-      return;
-    }
     if (!roomsDialog) return;
     openDialog(roomsDialog);
     await refreshRooms();
@@ -1892,6 +1965,35 @@
     } catch {
       clearPending();
       showRoomsError("Không kết nối được máy chủ. Hãy kiểm tra Worker rồi thử lại.");
+    }
+  }
+
+  // Quay lại phòng bằng token đã lưu trên thiết bị này (khách, hoặc phòng tạo trước khi đăng nhập).
+  async function resumeStoredRoom(item) {
+    if (!item || !item.code || !item.token) {
+      showRoomsError("Phòng này chưa lưu thông tin quay lại trên thiết bị này. Hãy đăng nhập rồi vào lại bằng tài khoản.");
+      return;
+    }
+    showRoomsError("");
+    if (roomsDialog) closeDialog(roomsDialog);
+    roomOrigin = item.origin === "create" ? "create" : "join";
+    openDialogOnResume = true;
+    try {
+      await ensureSocket();
+      await waitForResumeIdle();
+      pendingKind = "resume";
+      pendingPayload = { code: item.code, role: item.role, token: item.token };
+      if (!sendWs({ type: "resume", code: item.code, role: item.role, token: item.token })) throw new Error("ws-send-failed");
+      pendingTimer = window.setTimeout(() => {
+        if (pendingKind !== "resume") return;
+        clearPending();
+        openDialogOnResume = false;
+      }, 8000);
+    } catch {
+      clearPending();
+      openDialogOnResume = false;
+      showRoomsError("Không kết nối được máy chủ. Hãy thử mở lại Phòng của tôi.");
+      if (roomsDialog) openDialog(roomsDialog);
     }
   }
 
@@ -2025,6 +2127,24 @@
   document.querySelectorAll("[data-open]").forEach((button) => {
     button.addEventListener("click", () => {
       closeMobileMenu();
+      // Đang trong phòng thì mọi nút Tạo/Vào phòng trên header đều mở lại phòng hiện tại,
+      // tuyệt đối không reset/rời phòng cũ. Chỉ "Rời phòng" trong dialog mới rời hẳn.
+      if (hasLiveRoom()) {
+        if (roomOrigin === "create" && createDialog) {
+          createForm.hidden = true;
+          createResult.hidden = false;
+          renderLiveAll();
+          openRoomDialog(createDialog);
+          if (copyCreated) copyCreated.focus({ preventScroll: true });
+        } else if (joinDialog) {
+          joinForm.hidden = true;
+          joinResult.hidden = false;
+          renderLiveAll();
+          openRoomDialog(joinDialog);
+          if (joinAgain) joinAgain.focus({ preventScroll: true });
+        }
+        return;
+      }
       if (button.dataset.open === "create") {
         if (currentRoom && roomOrigin === "create") {
           createForm.hidden = true;

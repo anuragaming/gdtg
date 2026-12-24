@@ -228,6 +228,22 @@ function handleJoin(ws, msg) {
     return;
   }
 
+  // Đã là thành viên của phòng (đúng token phòng đã lưu): nối lại đúng vai cũ
+  // thay vì báo phòng đã đủ người — người dùng lỡ đóng tab/thoát ra rồi vào lại bằng mã.
+  const tokenMatches = (participant) =>
+    Boolean(participant) && typeof msg.token === "string" && msg.token && participant.token === msg.token;
+  let rejoinRole = null;
+  if (tokenMatches(room.participants.buyer)) rejoinRole = "buyer";
+  else if (tokenMatches(room.participants.seller)) rejoinRole = "seller";
+  if (rejoinRole) {
+    if (ws.roomCode && ws.roomCode !== room.code) leaveRoomSlot(ws);
+    replaceSameRoleSocket(room, rejoinRole, ws);
+    attach(ws, room, rejoinRole);
+    sendJoined(ws, room, rejoinRole, room.participants[rejoinRole].token);
+    broadcast(room, ws);
+    return;
+  }
+
   const role = !room.participants.buyer ? "buyer" : !room.participants.seller ? "seller" : null;
   if (!role) {
     sendError(ws, "ROOM_FULL", "Phòng này đã đủ hai người. Mã phòng chỉ dùng cho một người mua và một người bán.");

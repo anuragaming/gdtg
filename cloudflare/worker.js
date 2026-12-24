@@ -398,6 +398,26 @@ export class RoomHub {
       return;
     }
 
+    // Đã là thành viên của phòng (cùng tài khoản, hoặc đúng token phòng đã lưu):
+    // nối lại đúng vai cũ thay vì báo phòng đã đủ người — trường hợp người dùng
+    // lỡ đóng tab/thoát ra rồi vào lại bằng mã phòng.
+    const actorInfo = this.infoOf(ws);
+    const isMember = (participant) =>
+      Boolean(participant) &&
+      ((actorInfo.user && participant.userId === actorInfo.user.id) ||
+        (typeof msg.token === "string" && msg.token && participant.token === msg.token));
+    let rejoinRole = null;
+    if (isMember(room.participants.buyer)) rejoinRole = "buyer";
+    else if (isMember(room.participants.seller)) rejoinRole = "seller";
+    if (rejoinRole) {
+      if (actorInfo.roomCode && actorInfo.roomCode !== room.code) this.leaveRoomSlot(ws);
+      this.replaceSameRoleSocket(room, rejoinRole, ws);
+      this.attach(ws, room, rejoinRole);
+      this.sendJoined(ws, room, rejoinRole, room.participants[rejoinRole].token);
+      this.broadcast(room, ws);
+      return;
+    }
+
     const role = !room.participants.buyer ? "buyer" : !room.participants.seller ? "seller" : null;
     if (!role) {
       this.sendError(ws, "ROOM_FULL", "Phòng này đã đủ hai người. Mã phòng chỉ dùng cho một người mua và một người bán.");
@@ -753,9 +773,7 @@ export class RoomHub {
           ? "buyer"
           : room.participants.seller && room.participants.seller.userId === user.id
             ? "seller"
-            : room.ownerUserId === user.id
-              ? room.creatorRole
-              : null;
+            : null;
       if (!role) continue;
       mine.push({
         code: room.code,
