@@ -1,0 +1,17 @@
+# GDTG WebSocket trên Cloudflare Workers + Durable Object.
+# Deploy: npx wrangler deploy   (chạy trong thư mục cloudflare/)
+name = "gdtg-ws"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+workers_dev = true
+
+# Một Durable Object duy nhất giữ toàn bộ phòng (đủ cho test/vận hành nhỏ).
+# Muốn mở rộng theo từng phòng, tách DO theo mã phòng sau này.
+[durable_objects]
+bindings = [
+  { name = "ROOMS", class_name = "RoomHub" },
+]
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RoomHub"]

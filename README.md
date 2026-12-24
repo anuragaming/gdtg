@@ -34,6 +34,10 @@ Máy chủ phục vụ luôn trang web ở cổng 3000 (đổi bằng `PORT=4000
 
 GitHub Pages là bản tĩnh nên không chạy được WebSocket: mở ở đó, trang tự dùng chế độ xem trước như cũ. Nếu bạn mở trang từ một máy chủ tĩnh khác cổng (ví dụ `python3 -m http.server 8000`), hãy thêm tham số `?ws=ws://localhost:3000/ws` vào URL để trang nối vào đúng máy chủ WebSocket.
 
+### Chạy WebSocket trên Cloudflare Workers + Pages
+
+Thư mục `cloudflare/` chứa bản Worker tương đương `server.js` (cùng giao thức): một Durable Object giữ toàn bộ phòng và lưu bền vào DO storage — phòng không mất khi Worker khởi động lại. Deploy bằng `npx wrangler deploy` trong thư mục `cloudflare/`, rồi nối trang tới endpoint `wss://.../ws` bằng tham số `?ws=` hoặc thẻ meta `gdtg-ws-url` trong `index.html`. Trang tĩnh có thể để nguyên trên GitHub Pages hoặc chuyển sang Cloudflare Pages. Chi tiết và giới hạn free tier: xem `cloudflare/README.md`.
+
 ## Giao diện đã có
 
 - Hero bất đối xứng với thẻ **Phòng giao dịch** mẫu: số tiền đang giữ, phí, hai bên và tiến độ 4 bước.
@@ -63,6 +67,7 @@ Khi đưa lên vận hành thật, cần thay tầng lưu trữ trong `server.js
 gdtg/
 ├── index.html              # Toàn bộ nội dung, dialog và SVG
 ├── server.js               # Máy chủ tĩnh + phòng WebSocket (Node, thư viện ws)
+├── cloudflare/             # Worker + Durable Object tương đương (xem README trong đó)
 ├── package.json            # Lệnh npm start và phụ thuộc ws
 ├── package-lock.json       # Khoá phiên bản phụ thuộc ws
 ├── .gitignore              # Bỏ qua node_modules khi đưa lên GitHub
