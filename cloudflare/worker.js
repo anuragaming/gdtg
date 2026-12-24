@@ -538,6 +538,12 @@ export class RoomHub {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === "/") {
+      return new Response(
+        "GDTG WebSocket Worker — kết nối WebSocket tại /ws, kiểm tra máy chủ tại /healthz. Trang giao diện nằm trên Pages, không phải ở đây.",
+        { status: 200, headers: { "Content-Type": "text/plain; charset=utf-8" } }
+      );
+    }
     if (url.pathname !== "/ws" && url.pathname !== "/healthz") {
       return new Response("Not Found", { status: 404 });
     }
