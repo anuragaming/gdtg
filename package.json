@@ -1,0 +1,16 @@
+{
+  "name": "gdtg",
+  "version": "1.0.0",
+  "private": true,
+  "description": "GDTG — giao diện web giao dịch trung gian với máy chủ WebSocket để test phòng giao dịch theo thời gian thực.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

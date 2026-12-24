@@ -311,7 +311,7 @@
   const infoDialog = document.getElementById("dialog-info");
 
   function openDialog(dialog) {
-    if (!dialog) return;
+    if (!dialog || dialog.open) return;
     if (typeof dialog.showModal === "function") {
       dialog.showModal();
     } else {
@@ -337,18 +337,815 @@
     });
   });
 
-  /* Create room */
+  /* Create and join rooms — live WebSocket when a server is available, preview fallback otherwise */
+
+  const SESSION_KEY = "gdtg-live-room";
+  const STATUS_LABELS = {
+    waiting_peer: "Chờ đối tác vào phòng",
+    awaiting_payment: "Chờ người mua thanh toán",
+    held: "Đang giữ tiền",
+    delivered: "Đã bàn giao — chờ người mua xác nhận",
+    completed: "Đã tất toán cho người bán",
+    disputed: "Đang tranh chấp",
+    cancelled: "Phòng đã huỷ"
+  };
+  const ROLE_LABELS = { buyer: "Người mua", seller: "Người bán" };
+
+  function resolveWsUrl() {
+    let fromQuery = "";
+    try {
+      fromQuery = new URLSearchParams(window.location.search).get("ws") || "";
+    } catch {
+      fromQuery = "";
+    }
+    if (fromQuery.trim()) return fromQuery.trim();
+
+    const meta = document.querySelector('meta[name="gdtg-ws-url"]');
+    const configured = String(window.GDTG_WS_URL || (meta && meta.content) || "").trim();
+    if (configured === "same-origin") {
+      if (window.location.protocol === "file:") return "ws://127.0.0.1:3000/ws";
+      const scheme = window.location.protocol === "https:" ? "wss:" : "ws:";
+      return `${scheme}//${window.location.host}/ws`;
+    }
+    if (configured) return configured;
+
+    const host = window.location.hostname || "";
+    const isPrivateHost =
+      window.location.protocol === "file:" ||
+      host === "localhost" ||
+      host === "127.0.0.1" ||
+      host === "::1" ||
+      host === "[::1]" ||
+      host === "0.0.0.0" ||
+      host.endsWith(".local") ||
+      /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host);
+    if (!isPrivateHost) return "";
+    if (window.location.protocol === "file:") return "ws://127.0.0.1:3000/ws";
+
+    const scheme = window.location.protocol === "https:" ? "wss:" : "ws:";
+    return `${scheme}//${window.location.host}/ws`;
+  }
+
+  const WS_URL = resolveWsUrl();
+  const liveEnabled = Boolean(WS_URL && "WebSocket" in window);
 
   const createForm = document.getElementById("create-form");
   const createResult = document.getElementById("create-result");
   const createAmount = document.getElementById("create-amount");
+  const createDesc = document.getElementById("create-desc");
   const createNet = document.getElementById("create-net");
   const createFee = document.getElementById("create-fee");
   const createTotal = document.getElementById("create-total");
   const createdCode = document.getElementById("created-code");
   const createdSummary = document.getElementById("created-summary");
   const copyCreated = document.getElementById("copy-created");
+  const copyInvite = document.getElementById("copy-invite");
   const createAgain = document.getElementById("create-again");
+  const leaveCreated = document.getElementById("leave-created");
+  const createSubmit = document.getElementById("create-submit");
+  const createFormError = document.getElementById("create-form-error");
+  const createConn = document.getElementById("create-conn");
+  const createResultNote = document.getElementById("create-result-note");
+  const createLive = document.getElementById("create-live");
+  const createLiveStatus = document.getElementById("create-live-status");
+  const createLivePeople = document.getElementById("create-live-people");
+  const createLiveActions = document.getElementById("create-live-actions");
+  const createChatList = document.getElementById("create-chat-list");
+  const createChatEmpty = document.getElementById("create-chat-empty");
+  const createChatForm = document.getElementById("create-chat-form");
+  const createChatInput = document.getElementById("create-chat-input");
+  const createChatSend = document.getElementById("create-chat-send");
+  const createLiveEvents = document.getElementById("create-live-events");
+
+  const joinForm = document.getElementById("join-form");
+  const joinResult = document.getElementById("join-result");
+  const joinCode = document.getElementById("join-code");
+  const joinCodeLabel = document.getElementById("join-code-label");
+  const joinSubmit = document.getElementById("join-submit");
+  const joinConn = document.getElementById("join-conn");
+  const joinResultNote = document.getElementById("join-result-note");
+  const joinStatusLabel = document.getElementById("join-status-label");
+  const joinAmount = document.getElementById("join-amount");
+  const joinDescRow = document.getElementById("join-desc-row");
+  const joinDesc = document.getElementById("join-desc");
+  const joinBuyer = document.getElementById("join-buyer");
+  const joinSeller = document.getElementById("join-seller");
+  const joinState = document.getElementById("join-state");
+  const joinAgain = document.getElementById("join-again");
+  const joinLive = document.getElementById("join-live");
+  const joinLiveStatus = document.getElementById("join-live-status");
+  const joinLivePeople = document.getElementById("join-live-people");
+  const joinLiveActions = document.getElementById("join-live-actions");
+  const joinChatList = document.getElementById("join-chat-list");
+  const joinChatEmpty = document.getElementById("join-chat-empty");
+  const joinChatForm = document.getElementById("join-chat-form");
+  const joinChatInput = document.getElementById("join-chat-input");
+  const joinChatSend = document.getElementById("join-chat-send");
+  const joinLiveEvents = document.getElementById("join-live-events");
+
+  const liveBar = document.getElementById("live-bar");
+  const liveBarText = document.getElementById("live-bar-text");
+  const liveBarOpen = document.getElementById("live-bar-open");
+  const liveBarClose = document.getElementById("live-bar-close");
+
+  [createSubmit, joinSubmit].forEach((button) => {
+    if (button) button.dataset.label = button.textContent;
+  });
+  if (leaveCreated) leaveCreated.hidden = true;
+  if (copyInvite) copyInvite.hidden = true;
+
+  let socket = null;
+  let socketReady = false;
+  let socketPromise = null;
+  let socketResolve = null;
+  let socketReject = null;
+  let reconnectTimer = 0;
+  let reconnectDelay = 1000;
+
+  let currentRoom = null;
+  let myRole = null;
+  let myToken = null;
+  let roomOrigin = null;
+  let attached = false;
+  let liveErrorMessage = "";
+  let barDismissed = false;
+  let unreadChat = 0;
+  let openDialogOnResume = false;
+
+  let pendingKind = null;
+  let pendingPayload = null;
+  let pendingTimer = 0;
+  let resumeWaiters = [];
+  let sessionReplaced = false;
+
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, (char) => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    }[char]));
+  }
+
+  function statusLabel(status) {
+    return STATUS_LABELS[status] || "—";
+  }
+
+  function formatRoomTime(value) {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "";
+    return new Intl.DateTimeFormat("vi-VN", { hour: "2-digit", minute: "2-digit" }).format(date);
+  }
+
+  function loadSavedRoom() {
+    try {
+      const raw = window.sessionStorage.getItem(SESSION_KEY);
+      if (!raw) return null;
+      const saved = JSON.parse(raw);
+      if (!saved || typeof saved.code !== "string" || typeof saved.token !== "string") return null;
+      if (saved.role !== "buyer" && saved.role !== "seller") return null;
+      return saved;
+    } catch {
+      return null;
+    }
+  }
+
+  function saveSavedRoom() {
+    if (!currentRoom || !myRole || !myToken) return;
+    if (currentRoom.status === "cancelled") {
+      clearSavedRoom();
+      return;
+    }
+    try {
+      window.sessionStorage.setItem(SESSION_KEY, JSON.stringify({
+        code: currentRoom.code,
+        role: myRole,
+        token: myToken,
+        origin: roomOrigin === "create" ? "create" : "join"
+      }));
+    } catch {
+      /* session storage is optional */
+    }
+  }
+
+  function clearSavedRoom() {
+    try {
+      window.sessionStorage.removeItem(SESSION_KEY);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function setConnStatus(state) {
+    const text =
+      state === "online" ? "WebSocket: đã kết nối máy chủ" :
+      state === "connecting" ? "WebSocket: đang kết nối…" :
+      state === "offline" ? "WebSocket: mất kết nối máy chủ" :
+      liveEnabled ? "WebSocket: chưa kết nối" :
+      "Chế độ xem trước (không có máy chủ WebSocket)";
+    [createConn, joinConn].forEach((el) => {
+      if (!el) return;
+      el.textContent = text;
+      if (state === "online" || state === "connecting" || state === "offline") {
+        el.dataset.state = state;
+      } else {
+        delete el.dataset.state;
+      }
+    });
+    renderLiveBar();
+  }
+
+  function setSubmitBusy(kind, busy) {
+    const button = kind === "create" ? createSubmit : joinSubmit;
+    if (!button) return;
+    button.disabled = busy;
+    button.textContent = busy ? "Đang xử lý…" : (button.dataset.label || button.textContent);
+  }
+
+  function showCreateFormError(message) {
+    if (!createFormError) return;
+    createFormError.textContent = message;
+    createFormError.hidden = false;
+  }
+
+  function hideCreateFormError() {
+    if (!createFormError) return;
+    createFormError.textContent = "";
+    createFormError.hidden = true;
+  }
+
+  function showJoinCodeError(message) {
+    const error = document.getElementById("join-code-error");
+    if (!error) return;
+    error.textContent = message;
+    error.hidden = false;
+    const field = joinCode.closest(".field");
+    if (field) field.classList.add("has-error");
+  }
+
+  function clearPending() {
+    if (pendingTimer) {
+      window.clearTimeout(pendingTimer);
+      pendingTimer = 0;
+    }
+    const kind = pendingKind;
+    pendingKind = null;
+    pendingPayload = null;
+    if (kind === "resume" && resumeWaiters.length) {
+      const waiters = resumeWaiters;
+      resumeWaiters = [];
+      waiters.forEach((resolve) => resolve());
+    }
+    return kind;
+  }
+
+  function waitForResumeIdle() {
+    if (pendingKind !== "resume") return Promise.resolve();
+    return new Promise((resolve) => resumeWaiters.push(resolve));
+  }
+
+  function sendWs(payload) {
+    if (!socket || !socketReady || socket.readyState !== WebSocket.OPEN) return false;
+    socket.send(JSON.stringify(payload));
+    return true;
+  }
+
+  function scheduleReconnect() {
+    if (reconnectTimer || !liveEnabled) return;
+    if (!currentRoom && !loadSavedRoom()) return;
+    reconnectTimer = window.setTimeout(() => {
+      reconnectTimer = 0;
+      ensureSocket().catch(() => {
+        reconnectDelay = Math.min(reconnectDelay * 2, 10000);
+        scheduleReconnect();
+      });
+    }, reconnectDelay);
+  }
+
+  function maybeResume() {
+    if (!socketReady || attached) return;
+    const saved = loadSavedRoom();
+    if (!saved) return;
+    roomOrigin = saved.origin === "create" ? "create" : "join";
+    pendingKind = "resume";
+    pendingPayload = saved;
+    if (!sendWs({ type: "resume", code: saved.code, role: saved.role, token: saved.token })) {
+      clearPending();
+      return;
+    }
+    pendingTimer = window.setTimeout(() => {
+      if (pendingKind !== "resume") return;
+      clearPending();
+      liveErrorMessage = "Không nhận được phản hồi từ máy chủ khi khôi phục phòng.";
+      renderLiveAll();
+    }, 8000);
+  }
+
+  function ensureSocket() {
+    if (!liveEnabled) return Promise.reject(new Error("live-disabled"));
+    if (socket && socketReady && socket.readyState === WebSocket.OPEN) return Promise.resolve(socket);
+    if (socketPromise) return socketPromise;
+
+    setConnStatus("connecting");
+    socketPromise = new Promise((resolve, reject) => {
+      let ws;
+      try {
+        ws = new WebSocket(WS_URL);
+      } catch (error) {
+        socketPromise = null;
+        setConnStatus("offline");
+        reject(error);
+        return;
+      }
+      socket = ws;
+      socketResolve = resolve;
+      socketReject = reject;
+
+      ws.addEventListener("open", () => {
+        if (socket !== ws) return;
+        socketReady = true;
+        reconnectDelay = 1000;
+        sessionReplaced = false;
+        setConnStatus("online");
+        const resolveOpen = socketResolve;
+        socketPromise = null;
+        socketResolve = null;
+        socketReject = null;
+        if (resolveOpen) resolveOpen(ws);
+        maybeResume();
+      }, { once: true });
+
+      ws.addEventListener("error", () => {
+        if (socket !== ws || socketReady) return;
+        const rejectOpen = socketReject;
+        if (!rejectOpen) return;
+        socketPromise = null;
+        socketResolve = null;
+        socketReject = null;
+        rejectOpen(new Error("ws-error"));
+      }, { once: true });
+
+      ws.addEventListener("close", (event) => {
+        if (socket !== ws) return;
+        if (event.code === 4000) sessionReplaced = true;
+        const wasReplaced = sessionReplaced;
+        socket = null;
+        socketReady = false;
+        attached = false;
+
+        const rejectOpen = socketReject;
+        socketPromise = null;
+        socketResolve = null;
+        socketReject = null;
+        if (rejectOpen) rejectOpen(new Error("ws-closed"));
+
+        if (pendingKind === "create" && pendingPayload) {
+          const payload = pendingPayload;
+          clearPending();
+          setSubmitBusy("create", false);
+          showDemoCreateResult(payload.amount, payload.role, payload.desc);
+        } else if (pendingKind === "join" && pendingPayload) {
+          const payload = pendingPayload;
+          clearPending();
+          setSubmitBusy("join", false);
+          showDemoJoinResult(payload.code);
+        } else if (pendingKind === "resume") {
+          clearPending();
+        }
+
+        setConnStatus(liveEnabled ? "offline" : "idle");
+        if (!wasReplaced && hasLiveRoom()) scheduleReconnect();
+        renderLiveAll();
+      });
+
+      ws.addEventListener("message", onWsMessage);
+    });
+
+    return socketPromise;
+  }
+
+  function buildInviteUrl(code) {
+    const cleanCode = String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+    if (!cleanCode) return "";
+    const base = window.location.protocol === "file:"
+      ? window.location.href.split("?")[0].split("#")[0]
+      : `${window.location.origin}${window.location.pathname}`;
+    const params = new URLSearchParams();
+    params.set("room", cleanCode);
+    try {
+      const wsParam = new URLSearchParams(window.location.search).get("ws");
+      if (wsParam && wsParam.trim()) params.set("ws", wsParam.trim());
+    } catch {
+      /* ignore */
+    }
+    return `${base}?${params.toString()}`;
+  }
+
+  function getInviteRoomCode() {
+    try {
+      const raw = new URLSearchParams(window.location.search).get("room") || "";
+      const code = raw.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+      return /^[A-Z0-9]{8}$/.test(code) ? code : "";
+    } catch {
+      return "";
+    }
+  }
+
+  function clearInviteQueryParam() {
+    try {
+      const url = new URL(window.location.href);
+      if (!url.searchParams.has("room")) return;
+      url.searchParams.delete("room");
+      const next = `${url.pathname}${url.search}${url.hash}`;
+      window.history.replaceState(null, "", next);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function isRoomDialogOpen() {
+    return Boolean((createDialog && createDialog.open) || (joinDialog && joinDialog.open));
+  }
+
+  function onWsMessage(event) {
+    let msg;
+    try {
+      msg = JSON.parse(event.data);
+    } catch {
+      return;
+    }
+    if (!msg || typeof msg !== "object") return;
+
+    if (msg.type === "joined" && msg.room) {
+      const kind = clearPending();
+      setSubmitBusy("create", false);
+      setSubmitBusy("join", false);
+      currentRoom = msg.room;
+      if (!Array.isArray(currentRoom.messages)) currentRoom.messages = [];
+      myRole = msg.role || myRole;
+      myToken = msg.token || myToken;
+      attached = true;
+      liveErrorMessage = "";
+      barDismissed = false;
+      unreadChat = 0;
+      roomOrigin = kind === "create" || kind === "join" ? kind : (roomOrigin || (loadSavedRoom() || {}).origin || "join");
+      saveSavedRoom();
+      clearInviteQueryParam();
+
+      if (kind === "create") {
+        showCreateLiveResult();
+      } else if (kind === "join") {
+        showJoinLiveResult();
+      } else if (openDialogOnResume) {
+        openDialogOnResume = false;
+        if (roomOrigin === "create" && createDialog) {
+          showCreateLiveResult();
+          openRoomDialog(createDialog);
+        } else if (joinDialog) {
+          showJoinLiveResult();
+          openRoomDialog(joinDialog);
+        }
+      } else {
+        renderLiveAll();
+      }
+      return;
+    }
+
+    if (msg.type === "room" && msg.room) {
+      const previousStatus = currentRoom ? currentRoom.status : "";
+      currentRoom = msg.room;
+      if (!Array.isArray(currentRoom.messages)) currentRoom.messages = [];
+      if (msg.role) myRole = msg.role;
+      attached = true;
+      liveErrorMessage = "";
+      if (previousStatus && previousStatus !== msg.room.status) barDismissed = false;
+      if (msg.room.status === "cancelled") clearSavedRoom();
+      renderLiveAll();
+      return;
+    }
+
+    if (msg.type === "chat" && msg.message && currentRoom) {
+      if (msg.code && msg.code !== currentRoom.code) return;
+      if (!Array.isArray(currentRoom.messages)) currentRoom.messages = [];
+      if (!currentRoom.messages.some((item) => item.id === msg.message.id)) {
+        currentRoom.messages.push(msg.message);
+        if (currentRoom.messages.length > 100) currentRoom.messages.splice(0, currentRoom.messages.length - 100);
+      }
+      liveErrorMessage = "";
+      if (!isRoomDialogOpen() && msg.message.role !== myRole) {
+        unreadChat += 1;
+        barDismissed = false;
+      }
+      renderChatAll();
+      renderLiveBar();
+      return;
+    }
+
+    if (msg.type === "error") {
+      handleWsError(msg);
+      return;
+    }
+
+    if (msg.type === "left") {
+      attached = false;
+      clearRoomLocal();
+      return;
+    }
+
+    if (msg.type === "replaced") {
+      socketReady = false;
+      attached = false;
+      sessionReplaced = true;
+      liveErrorMessage = "";
+      setConnStatus("offline");
+      renderLiveAll();
+    }
+  }
+
+  function handleWsError(msg) {
+    const message = msg.message || "Máy chủ trả về lỗi. Hãy thử lại.";
+    const kind = clearPending();
+
+    if (kind === "create") {
+      setSubmitBusy("create", false);
+      showCreateFormError(message);
+    } else if (kind === "join") {
+      setSubmitBusy("join", false);
+      showJoinCodeError(message);
+      joinCode.focus();
+    } else if (kind === "resume") {
+      clearRoomLocal();
+      if (createDialog && createDialog.open) resetCreateDialog();
+      if (joinDialog && joinDialog.open) resetJoinDialog();
+    } else {
+      liveErrorMessage = message;
+      renderLiveAll();
+    }
+  }
+
+  function hasLiveRoom() {
+    return Boolean(currentRoom && myRole && roomOrigin !== "demo-create" && roomOrigin !== "demo-join");
+  }
+
+  function clearRoomLocal() {
+    if (pendingKind === "resume") clearPending();
+    currentRoom = null;
+    myRole = null;
+    myToken = null;
+    roomOrigin = null;
+    attached = false;
+    liveErrorMessage = "";
+    barDismissed = false;
+    unreadChat = 0;
+    openDialogOnResume = false;
+    sessionReplaced = false;
+    clearSavedRoom();
+    renderLiveAll();
+  }
+
+  function leaveRoom() {
+    if (socketReady && currentRoom) sendWs({ type: "leave" });
+    clearRoomLocal();
+  }
+
+  function peopleText(room) {
+    const stateOf = (participant) => {
+      if (!participant) return "chưa vào phòng";
+      return participant.online ? "đang kết nối" : "đã vào phòng, đang ngoại tuyến";
+    };
+    const mine = myRole ? `Bạn là ${ROLE_LABELS[myRole].toLowerCase()}. ` : "";
+    const desc = room.desc ? ` Mô tả: ${room.desc}` : "";
+    return `${mine}Người mua: ${stateOf(room.participants.buyer)}. Người bán: ${stateOf(room.participants.seller)}.${desc}`;
+  }
+
+  function actionsForRoom(room, role) {
+    if (!room || !role) return [];
+    const actions = [];
+    if (room.status === "waiting_peer" || room.status === "awaiting_payment") {
+      actions.push({ action: "cancel", label: "Huỷ phòng" });
+    }
+    if (room.status === "awaiting_payment" && role === "buyer") {
+      actions.unshift({ action: "pay", label: "Tôi đã thanh toán VietQR", primary: true });
+    }
+    if (room.status === "held") {
+      if (role === "seller") actions.unshift({ action: "deliver", label: "Đánh dấu đã bàn giao", primary: true });
+      actions.push({ action: "dispute", label: "Mở tranh chấp" });
+    }
+    if (room.status === "delivered") {
+      if (role === "buyer") actions.unshift({ action: "confirm", label: "Xác nhận hoàn tất — tất toán", primary: true });
+      actions.push({ action: "dispute", label: "Mở tranh chấp" });
+    }
+    return actions;
+  }
+
+  function renderActions(container, room) {
+    if (!container) return;
+    container.innerHTML = "";
+    for (const def of actionsForRoom(room, myRole)) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = def.primary ? "btn btn-primary" : "btn btn-secondary";
+      button.dataset.action = def.action;
+      button.textContent = def.label;
+      button.disabled = !socketReady;
+      container.appendChild(button);
+    }
+  }
+
+  function renderEvents(container, events) {
+    if (!container) return;
+    container.innerHTML = "";
+    for (const item of (events || []).slice(-8)) {
+      const li = document.createElement("li");
+      const time = document.createElement("time");
+      time.textContent = formatRoomTime(item.at);
+      const text = document.createElement("span");
+      text.textContent = item.text;
+      li.append(time, text);
+      container.appendChild(li);
+    }
+  }
+
+  const chatPanels = [
+    {
+      list: createChatList,
+      empty: createChatEmpty,
+      form: createChatForm,
+      input: createChatInput,
+      send: createChatSend
+    },
+    {
+      list: joinChatList,
+      empty: joinChatEmpty,
+      form: joinChatForm,
+      input: joinChatInput,
+      send: joinChatSend
+    }
+  ];
+
+  function renderChatPanel(panel, room) {
+    if (!panel.list) return;
+    const messages = room && Array.isArray(room.messages) ? room.messages : [];
+    if (panel.empty) panel.empty.hidden = messages.length > 0;
+    panel.list.innerHTML = "";
+    for (const item of messages) {
+      const li = document.createElement("li");
+      const mine = Boolean(myRole && item.role === myRole);
+      li.className = mine ? "live-chat-msg is-mine" : "live-chat-msg";
+
+      const meta = document.createElement("div");
+      meta.className = "live-chat-meta";
+      const author = document.createElement("span");
+      author.className = "live-chat-author";
+      const roleName = ROLE_LABELS[item.role] || "Thành viên";
+      author.textContent = mine ? `Bạn (${roleName})` : roleName;
+      const time = document.createElement("time");
+      time.textContent = formatRoomTime(item.at);
+      meta.append(author, time);
+
+      const text = document.createElement("div");
+      text.className = "live-chat-text";
+      text.textContent = item.text;
+
+      li.append(meta, text);
+      panel.list.appendChild(li);
+    }
+    panel.list.scrollTop = panel.list.scrollHeight;
+
+    const disabled = !socketReady || !room || room.status === "cancelled";
+    if (panel.input) panel.input.disabled = disabled;
+    if (panel.send) panel.send.disabled = disabled;
+  }
+
+  function renderChatAll() {
+    const room = hasLiveRoom() ? currentRoom : null;
+    for (const panel of chatPanels) renderChatPanel(panel, room);
+  }
+
+  function summaryRowsHtml(roomLike) {
+    const rows = [
+      ["Người bán nhận", formatVnd(roomLike.amount), false, false],
+      ["Phí dịch vụ", formatVnd(roomLike.fee), false, false],
+      ["Người mua thanh toán", formatVnd(roomLike.total), true, false]
+    ];
+    if (roomLike.desc) rows.push(["Mô tả", roomLike.desc, false, true]);
+    return rows.map(([label, value, isTotal, isText]) =>
+      `<div class="ledger-row${isTotal ? " is-total" : ""}"><dt>${escapeHtml(label)}</dt><i class="leader" aria-hidden="true"></i><dd class="${isText ? "" : "num"}">${escapeHtml(value)}</dd></div>`
+    ).join("");
+  }
+
+  function renderCodeCells(code) {
+    if (!createdCode) return;
+    const next = String(code || "");
+    if (createdCode.dataset.code === next && createdCode.children.length === next.length) return;
+    createdCode.dataset.code = next;
+    createdCode.setAttribute("aria-label", `Mã phòng ${next.split("").join(" ")}`);
+    createdCode.innerHTML = "";
+    for (const char of next) {
+      const cell = document.createElement("span");
+      cell.textContent = char;
+      createdCode.appendChild(cell);
+    }
+  }
+
+  function sideText(room, role) {
+    const participant = room.participants[role];
+    if (!participant) return "Chưa vào phòng";
+    const who = myRole === role ? "Bạn" : ROLE_LABELS[role];
+    return `${who} — ${participant.online ? "đang kết nối" : "ngoại tuyến"}`;
+  }
+
+  function renderLiveBar() {
+    if (!liveBar) return;
+    const dialogOpen = isRoomDialogOpen();
+    if (dialogOpen) unreadChat = 0;
+    liveBar.hidden = !hasLiveRoom() || dialogOpen || barDismissed;
+    if (!hasLiveRoom()) return;
+    liveBar.dataset.connected = String(socketReady);
+    if (liveBarText) {
+      const unreadNote = unreadChat > 0 ? ` · ${unreadChat} tin mới` : "";
+      const connNote = socketReady ? "" : " · mất kết nối";
+      liveBarText.textContent = `${currentRoom.code} · ${statusLabel(currentRoom.status)}${unreadNote}${connNote}`;
+    }
+  }
+
+  function renderLiveAll() {
+    const live = hasLiveRoom();
+    if (createLive) createLive.hidden = !live;
+    if (joinLive) joinLive.hidden = !live;
+    if (leaveCreated) leaveCreated.hidden = !live;
+    if (copyInvite) copyInvite.hidden = !live;
+
+    if (!live) {
+      renderChatAll();
+      renderLiveBar();
+      return;
+    }
+
+    const label = statusLabel(currentRoom.status);
+    const offlineNote = sessionReplaced
+      ? "Phiên này đã được mở ở nơi khác. Tải lại trang để tiếp tục tại đây, hoặc bấm “Rời phòng” để rời khỏi phòng."
+      : "Mất kết nối tới máy chủ WebSocket. Đang thử kết nối lại…";
+    const people = peopleText(currentRoom) +
+      (liveErrorMessage ? ` Lỗi: ${liveErrorMessage}` : "") +
+      (socketReady || sessionReplaced ? "" : " Đang mất kết nối — sẽ thử kết nối lại.");
+
+    [createLiveStatus, joinLiveStatus].forEach((el) => {
+      if (!el) return;
+      el.textContent = label;
+      el.dataset.state = currentRoom.status;
+    });
+    [createLivePeople, joinLivePeople].forEach((el) => {
+      if (el) el.textContent = people;
+    });
+
+    renderActions(createLiveActions, currentRoom);
+    renderActions(joinLiveActions, currentRoom);
+    renderChatAll();
+    renderEvents(createLiveEvents, currentRoom.events);
+    renderEvents(joinLiveEvents, currentRoom.events);
+
+    renderCodeCells(currentRoom.code);
+    if (createdSummary) createdSummary.innerHTML = summaryRowsHtml(currentRoom);
+    if (copyCreated) copyCreated.dataset.code = currentRoom.code;
+    if (copyInvite) copyInvite.dataset.code = currentRoom.code;
+    if (createResultNote) {
+      createResultNote.textContent = socketReady
+        ? "Kết nối trực tiếp bằng WebSocket — đối tác sẽ thấy thay đổi ngay khi bạn thao tác."
+        : offlineNote;
+    }
+
+    if (joinCodeLabel) joinCodeLabel.textContent = currentRoom.code;
+    if (joinStatusLabel) joinStatusLabel.textContent = label;
+    if (joinAmount) joinAmount.textContent = formatVnd(currentRoom.amount);
+    if (joinDescRow) joinDescRow.hidden = !currentRoom.desc;
+    if (joinDesc) joinDesc.textContent = currentRoom.desc || "";
+    if (joinBuyer) joinBuyer.textContent = sideText(currentRoom, "buyer");
+    if (joinSeller) joinSeller.textContent = sideText(currentRoom, "seller");
+    if (joinState) joinState.textContent = label;
+    if (joinResultNote) {
+      joinResultNote.textContent = socketReady
+        ? "Phòng trực tiếp qua WebSocket. Thao tác của đối tác sẽ cập nhật ngay tại đây."
+        : offlineNote;
+    }
+
+    renderLiveBar();
+  }
+
+  function showCreateLiveResult() {
+    createForm.hidden = true;
+    createResult.hidden = false;
+    renderLiveAll();
+    if (copyCreated) copyCreated.focus({ preventScroll: true });
+  }
+
+  function showJoinLiveResult() {
+    joinForm.hidden = true;
+    joinResult.hidden = false;
+    renderLiveAll();
+    if (joinAgain) joinAgain.focus({ preventScroll: true });
+  }
 
   function updateCreateSummary() {
     if (!createAmount) return;
@@ -359,16 +1156,33 @@
     createTotal.textContent = formatVnd(amount + fee);
   }
 
-  function resetCreateDialog() {
+  function resetCreateDialog({ leave = true } = {}) {
     if (!createForm) return;
+    if (leave && currentRoom) leaveRoom();
     createForm.reset();
     createAmount.value = "";
     createForm.hidden = false;
     createResult.hidden = true;
+    if (createLive) createLive.hidden = true;
+    if (leaveCreated) leaveCreated.hidden = true;
+    if (copyInvite) {
+      copyInvite.hidden = true;
+      copyInvite.textContent = "Sao chép link mời";
+      copyInvite.dataset.code = "";
+    }
+    if (copyCreated) {
+      copyCreated.textContent = "Sao chép mã";
+      copyCreated.dataset.code = "";
+    }
+    if (createChatInput) createChatInput.value = "";
+    hideCreateFormError();
+    setSubmitBusy("create", false);
     const field = createAmount.closest(".field");
-    field.classList.remove("has-error");
-    document.getElementById("create-amount-error").hidden = true;
+    if (field) field.classList.remove("has-error");
+    const error = document.getElementById("create-amount-error");
+    if (error) error.hidden = true;
     updateCreateSummary();
+    renderLiveBar();
   }
 
   function generateCode() {
@@ -385,11 +1199,74 @@
     return values.join("");
   }
 
+  function showDemoCreateResult(amount, role, desc) {
+    currentRoom = null;
+    myRole = role;
+    myToken = null;
+    roomOrigin = "demo-create";
+    attached = false;
+    clearSavedRoom();
+
+    const fee = calcFee(amount);
+    const code = generateCode();
+    renderCodeCells(code);
+    if (createdSummary) {
+      createdSummary.innerHTML = summaryRowsHtml({ amount, fee, total: amount + fee, desc: desc || "" });
+    }
+    if (createLive) createLive.hidden = true;
+    if (leaveCreated) leaveCreated.hidden = true;
+    if (copyInvite) copyInvite.hidden = true;
+    if (copyCreated) {
+      copyCreated.textContent = "Sao chép mã";
+      copyCreated.dataset.code = code;
+    }
+    if (createResultNote) {
+      createResultNote.textContent = liveEnabled
+        ? "Không kết nối được máy chủ WebSocket, đang dùng chế độ xem trước. Hãy chạy npm start rồi mở lại trang để test phòng thật."
+        : "Bản xem trước trên GitHub Pages: mã phòng chỉ hiển thị trên trình duyệt này và chưa được lưu trên máy chủ.";
+    }
+
+    createForm.hidden = true;
+    createResult.hidden = false;
+    setConnStatus(liveEnabled ? "offline" : "idle");
+    if (copyCreated) copyCreated.focus({ preventScroll: true });
+  }
+
+  function showDemoJoinResult(code) {
+    currentRoom = null;
+    myRole = null;
+    myToken = null;
+    roomOrigin = "demo-join";
+    attached = false;
+    clearSavedRoom();
+
+    if (joinCodeLabel) joinCodeLabel.textContent = code;
+    if (joinStatusLabel) joinStatusLabel.textContent = "Đang giữ tiền";
+    if (joinAmount) joinAmount.textContent = "2.500.000đ";
+    if (joinDescRow) joinDescRow.hidden = true;
+    if (joinDesc) joinDesc.textContent = "";
+    if (joinBuyer) joinBuyer.textContent = "Minh Anh";
+    if (joinSeller) joinSeller.textContent = "Hoàng Nam";
+    if (joinState) joinState.textContent = "Đang giao hàng";
+    if (joinLive) joinLive.hidden = true;
+    if (joinResultNote) {
+      joinResultNote.textContent = liveEnabled
+        ? "Không kết nối được máy chủ WebSocket, đang hiển thị phòng mẫu. Hãy chạy npm start rồi mở lại trang để test phòng thật."
+        : "Bản xem trước trên GitHub Pages: phòng mẫu hiển thị dữ liệu minh hoạ, chưa tải dữ liệu từ máy chủ.";
+    }
+
+    joinForm.hidden = true;
+    joinResult.hidden = false;
+    setConnStatus(liveEnabled ? "offline" : "idle");
+    if (joinAgain) joinAgain.focus({ preventScroll: true });
+  }
+
   if (createForm) {
     createAmount.addEventListener("input", updateCreateSummary);
 
-    createForm.addEventListener("submit", (event) => {
+    createForm.addEventListener("submit", async (event) => {
       event.preventDefault();
+      hideCreateFormError();
       const amount = parseVnd(createAmount.value);
       if (amount <= 0) {
         const field = createAmount.closest(".field");
@@ -399,36 +1276,59 @@
         return;
       }
 
-      const fee = calcFee(amount);
-      const code = generateCode();
-      createdCode.innerHTML = "";
-      for (const char of code) {
-        const cell = document.createElement("span");
-        cell.textContent = char;
-        createdCode.appendChild(cell);
+      const checked = createForm.querySelector('input[name="role"]:checked');
+      const role = checked && checked.value === "seller" ? "seller" : "buyer";
+      const desc = createDesc ? createDesc.value.trim().slice(0, 200) : "";
+
+      if (!liveEnabled) {
+        showDemoCreateResult(amount, role, desc);
+        return;
       }
-      createdSummary.innerHTML =
-        `<div class="ledger-row"><dt>Người bán nhận</dt><i class="leader" aria-hidden="true"></i><dd class="num">${formatVnd(amount)}</dd></div>` +
-        `<div class="ledger-row"><dt>Phí dịch vụ</dt><i class="leader" aria-hidden="true"></i><dd class="num">${formatVnd(fee)}</dd></div>` +
-        `<div class="ledger-row is-total"><dt>Người mua thanh toán</dt><i class="leader" aria-hidden="true"></i><dd class="num">${formatVnd(amount + fee)}</dd></div>`;
-      copyCreated.textContent = "Sao chép mã";
-      copyCreated.dataset.code = code;
-      createForm.hidden = true;
-      createResult.hidden = false;
-      copyCreated.focus();
+
+      setSubmitBusy("create", true);
+      try {
+        await ensureSocket();
+        await waitForResumeIdle();
+        pendingKind = "create";
+        pendingPayload = { amount, role, desc };
+        if (!sendWs({ type: "create", role, amount, desc })) throw new Error("ws-send-failed");
+        pendingTimer = window.setTimeout(() => {
+          if (pendingKind !== "create") return;
+          clearPending();
+          setSubmitBusy("create", false);
+          showCreateFormError("Không nhận được phản hồi từ máy chủ. Hãy thử lại.");
+        }, 8000);
+      } catch {
+        clearPending();
+        setSubmitBusy("create", false);
+        showDemoCreateResult(amount, role, desc);
+      }
     });
   }
 
-  if (copyCreated) {
+  function bindCopyButton(button, getValue, defaultLabel, copiedLabel) {
+    if (!button) return;
     let copyTimer = null;
-    copyCreated.addEventListener("click", async () => {
-      const ok = await copyText(copyCreated.dataset.code || "");
+    button.addEventListener("click", async () => {
+      const text = getValue();
+      if (!text) return;
+      const ok = await copyText(text);
       if (!ok) return;
-      copyCreated.textContent = "Đã sao chép";
+      button.textContent = copiedLabel;
       window.clearTimeout(copyTimer);
       copyTimer = window.setTimeout(() => {
-        copyCreated.textContent = "Sao chép mã";
+        button.textContent = defaultLabel;
       }, 1600);
+    });
+  }
+
+  bindCopyButton(copyCreated, () => (copyCreated ? copyCreated.dataset.code || "" : ""), "Sao chép mã", "Đã sao chép");
+  bindCopyButton(copyInvite, () => buildInviteUrl(copyInvite ? copyInvite.dataset.code || "" : ""), "Sao chép link mời", "Đã sao chép link");
+
+  if (leaveCreated) {
+    leaveCreated.addEventListener("click", () => {
+      resetCreateDialog();
+      createAmount.focus();
     });
   }
 
@@ -439,47 +1339,73 @@
     });
   }
 
-  /* Join room */
-
-  const joinForm = document.getElementById("join-form");
-  const joinResult = document.getElementById("join-result");
-  const joinCode = document.getElementById("join-code");
-  const joinCodeLabel = document.getElementById("join-code-label");
-  const joinAgain = document.getElementById("join-again");
-
-  function resetJoinDialog() {
+  function resetJoinDialog({ leave = true } = {}) {
     if (!joinForm) return;
+    if (leave && currentRoom) leaveRoom();
     joinForm.reset();
     joinCode.value = "";
     joinForm.hidden = false;
     joinResult.hidden = true;
+    if (joinLive) joinLive.hidden = true;
+    if (joinChatInput) joinChatInput.value = "";
+    const error = document.getElementById("join-code-error");
+    if (error) {
+      error.textContent = "Mã phòng cần đủ 8 ký tự chữ và số.";
+      error.hidden = true;
+    }
     const field = joinCode.closest(".field");
-    field.classList.remove("has-error");
-    document.getElementById("join-code-error").hidden = true;
+    if (field) field.classList.remove("has-error");
+    setSubmitBusy("join", false);
+    renderLiveBar();
+  }
+
+  async function submitJoinCode(rawCode) {
+    const code = String(rawCode || "").trim().toUpperCase();
+    if (!/^[A-Z0-9]{8}$/.test(code)) {
+      const field = joinCode.closest(".field");
+      field.classList.add("has-error");
+      document.getElementById("join-code-error").hidden = false;
+      joinCode.focus();
+      return;
+    }
+
+    if (!liveEnabled) {
+      showDemoJoinResult(code);
+      return;
+    }
+
+    setSubmitBusy("join", true);
+    try {
+      await ensureSocket();
+      await waitForResumeIdle();
+      pendingKind = "join";
+      pendingPayload = { code };
+      if (!sendWs({ type: "join", code })) throw new Error("ws-send-failed");
+      pendingTimer = window.setTimeout(() => {
+        if (pendingKind !== "join") return;
+        clearPending();
+        setSubmitBusy("join", false);
+        showJoinCodeError("Không nhận được phản hồi từ máy chủ. Hãy thử lại.");
+      }, 8000);
+    } catch {
+      clearPending();
+      setSubmitBusy("join", false);
+      showDemoJoinResult(code);
+    }
   }
 
   if (joinCode) {
     joinCode.addEventListener("input", () => {
       joinCode.value = joinCode.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
       const field = joinCode.closest(".field");
-      field.classList.remove("has-error");
-      document.getElementById("join-code-error").hidden = true;
+      if (field) field.classList.remove("has-error");
+      const error = document.getElementById("join-code-error");
+      if (error) error.hidden = true;
     });
 
     joinForm.addEventListener("submit", (event) => {
       event.preventDefault();
-      const code = joinCode.value.trim().toUpperCase();
-      if (!/^[A-Z0-9]{8}$/.test(code)) {
-        const field = joinCode.closest(".field");
-        field.classList.add("has-error");
-        document.getElementById("join-code-error").hidden = false;
-        joinCode.focus();
-        return;
-      }
-      joinCodeLabel.textContent = code;
-      joinForm.hidden = true;
-      joinResult.hidden = false;
-      joinAgain.focus();
+      submitJoinCode(joinCode.value);
     });
   }
 
@@ -490,6 +1416,110 @@
     });
   }
 
+  [createLiveActions, joinLiveActions].forEach((container) => {
+    if (!container) return;
+    container.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-action]");
+      if (!button || button.disabled) return;
+      const action = button.dataset.action;
+      document.querySelectorAll("[data-action]").forEach((el) => {
+        el.disabled = true;
+      });
+      if (!sendWs({ type: "action", action })) {
+        liveErrorMessage = "Mất kết nối tới máy chủ nên chưa gửi được thao tác.";
+        renderLiveAll();
+        ensureSocket().then(() => maybeResume()).catch(() => {});
+      }
+    });
+  });
+
+  chatPanels.forEach((panel) => {
+    if (!panel.form || !panel.input) return;
+    panel.input.addEventListener("input", () => {
+      if (liveErrorMessage) {
+        liveErrorMessage = "";
+        renderLiveAll();
+      }
+    });
+    panel.form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const text = panel.input.value.trim().slice(0, 300);
+      if (!text) return;
+      if (!sendWs({ type: "chat", text })) {
+        liveErrorMessage = "Mất kết nối tới máy chủ nên chưa gửi được tin nhắn.";
+        renderLiveAll();
+        ensureSocket().then(() => maybeResume()).catch(() => {});
+        return;
+      }
+      panel.input.value = "";
+      panel.input.focus();
+    });
+  });
+
+  function openRoomDialog(dialog) {
+    if (!dialog) return;
+    unreadChat = 0;
+    barDismissed = false;
+    openDialog(dialog);
+    renderLiveBar();
+  }
+
+  if (liveBarOpen) {
+    liveBarOpen.addEventListener("click", () => {
+      barDismissed = false;
+      if (roomOrigin === "create" && createDialog) {
+        createForm.hidden = true;
+        createResult.hidden = false;
+        renderLiveAll();
+        openRoomDialog(createDialog);
+        if (copyCreated) copyCreated.focus({ preventScroll: true });
+      } else if (roomOrigin === "join" && joinDialog) {
+        joinForm.hidden = true;
+        joinResult.hidden = false;
+        renderLiveAll();
+        openRoomDialog(joinDialog);
+        if (joinAgain) joinAgain.focus({ preventScroll: true });
+      }
+    });
+  }
+
+  if (liveBarClose) {
+    liveBarClose.addEventListener("click", () => {
+      barDismissed = true;
+      if (liveBar) liveBar.hidden = true;
+    });
+  }
+
+  [createDialog, joinDialog].forEach((dialog) => {
+    if (dialog) dialog.addEventListener("close", () => renderLiveBar());
+  });
+
+  updateCreateSummary();
+  setConnStatus(liveEnabled ? "idle" : "demo");
+  const initialInviteCode = getInviteRoomCode();
+  const initialSavedRoom = loadSavedRoom();
+
+  if (liveEnabled && initialSavedRoom) {
+    if (initialInviteCode && initialInviteCode === initialSavedRoom.code) {
+      openDialogOnResume = true;
+    } else if (initialInviteCode && joinDialog && joinCode) {
+      resetJoinDialog({ leave: false });
+      joinCode.value = initialInviteCode;
+      openRoomDialog(joinDialog);
+    }
+    ensureSocket().catch(() => scheduleReconnect());
+  } else if (initialInviteCode && joinDialog && joinCode) {
+    resetJoinDialog({ leave: false });
+    joinCode.value = initialInviteCode;
+    openRoomDialog(joinDialog);
+    if (liveEnabled) {
+      submitJoinCode(initialInviteCode);
+    } else {
+      joinCode.focus();
+    }
+  }
+
+
   /* Legal info dialog */
 
   const legalCopy = {
@@ -499,7 +1529,7 @@
     },
     privacy: {
       title: "Chính sách bảo mật",
-      body: "Chính sách bảo mật đang được hoàn thiện cho bản giao diện xem trước. Trang này chưa thu thập hay gửi dữ liệu cá nhân lên máy chủ; thao tác tạo phòng, nhập mã và tính phí chỉ chạy trong trình duyệt của bạn."
+      body: "Chính sách bảo mật đang được hoàn thiện cho bản giao diện xem trước. Trên GitHub Pages (không có máy chủ), trang không gửi dữ liệu đi đâu. Khi bạn chạy máy chủ Node đi kèm, mã phòng, giá trị giao dịch, mô tả và trạng thái phòng sẽ được gửi tới máy chủ đó qua WebSocket để đồng bộ hai bên; dữ liệu hiện chỉ lưu trong bộ nhớ của máy chủ và mất khi máy chủ khởi động lại."
     },
     disputes: {
       title: "Tranh chấp & hoàn tiền",
@@ -540,13 +1570,31 @@
     button.addEventListener("click", () => {
       closeMobileMenu();
       if (button.dataset.open === "create") {
-        resetCreateDialog();
-        openDialog(createDialog);
-        createAmount.focus();
+        if (currentRoom && roomOrigin === "create") {
+          createForm.hidden = true;
+          createResult.hidden = false;
+          renderLiveAll();
+          openRoomDialog(createDialog);
+          if (copyCreated) copyCreated.focus({ preventScroll: true });
+        } else {
+          resetCreateDialog({ leave: false });
+          openRoomDialog(createDialog);
+          createAmount.focus();
+          if (liveEnabled && !socketReady) ensureSocket().catch(() => {});
+        }
       } else if (button.dataset.open === "join") {
-        resetJoinDialog();
-        openDialog(joinDialog);
-        joinCode.focus();
+        if (currentRoom && roomOrigin === "join") {
+          joinForm.hidden = true;
+          joinResult.hidden = false;
+          renderLiveAll();
+          openRoomDialog(joinDialog);
+          if (joinAgain) joinAgain.focus({ preventScroll: true });
+        } else {
+          resetJoinDialog({ leave: false });
+          openRoomDialog(joinDialog);
+          joinCode.focus();
+          if (liveEnabled && !socketReady) ensureSocket().catch(() => {});
+        }
       }
     });
   });

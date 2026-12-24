@@ -6,6 +6,7 @@
   <title>GDTG — Giao dịch trung gian an toàn, rõ ràng</title>
   <meta name="description" content="GDTG giữ tiền của người mua cho đến khi người bán giao hàng và người mua xác nhận. Thanh toán VietQR, phí dịch vụ rõ ràng.">
   <meta name="theme-color" content="#f8fafc">
+  <meta name="gdtg-ws-url" content="">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="vi_VN">
   <meta property="og:title" content="GDTG — Giữ tiền đến khi hai bên xong việc">
@@ -468,10 +469,19 @@
     </div>
 
     <div class="wrap footer-bottom">
-      <span>© 2026 GDTG. Bản giao diện xem trước, chưa kết nối máy chủ.</span>
+      <span>© 2026 GDTG. Bản tĩnh trên GitHub Pages chạy chế độ xem trước; chạy máy chủ Node để dùng WebSocket thật.</span>
       <span>Thiết kế theo quy trình <a href="https://github.com/heydamir/unslop" target="_blank" rel="noopener">unslop</a> của Damir Sokolovsky</span>
     </div>
   </footer>
+
+  <div class="live-bar" id="live-bar" hidden>
+    <span class="live-bar-dot" id="live-bar-dot" aria-hidden="true"></span>
+    <span class="live-bar-text" id="live-bar-text"></span>
+    <button class="btn btn-primary btn-sm" type="button" id="live-bar-open">Mở phòng</button>
+    <button class="icon-btn live-bar-close" type="button" id="live-bar-close" aria-label="Ẩn thanh phòng trực tiếp">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+    </button>
+  </div>
 
   <dialog class="dialog" id="dialog-create" aria-labelledby="create-title">
     <div class="dialog-inner">
@@ -512,18 +522,37 @@
           <div class="ledger-row is-total"><dt>Người mua thanh toán</dt><i class="leader" aria-hidden="true"></i><dd class="num" id="create-total">0đ</dd></div>
         </dl>
 
-        <button class="btn btn-primary btn-block" type="submit">Tạo phòng</button>
+        <p class="field-error" id="create-form-error" hidden></p>
+        <p class="field-hint ws-hint" id="create-conn" role="status">Chưa kết nối máy chủ</p>
+        <button class="btn btn-primary btn-block" type="submit" id="create-submit">Tạo phòng</button>
       </form>
 
       <div class="dialog-result" id="create-result" hidden>
         <p class="result-lead">Phòng đã tạo. Gửi mã này cho đối tác:</p>
         <div class="code-display" id="created-code" aria-label="Mã phòng"></div>
         <dl class="ledger result-summary" id="created-summary"></dl>
+        <div class="live-room" id="create-live" hidden>
+          <p class="live-status" id="create-live-status"></p>
+          <p class="live-people" id="create-live-people"></p>
+          <div class="live-actions" id="create-live-actions"></div>
+          <div class="live-chat" id="create-chat">
+            <p class="live-chat-head">Trao đổi trực tiếp</p>
+            <ol class="live-chat-list" id="create-chat-list" aria-label="Tin nhắn trong phòng"></ol>
+            <p class="live-chat-empty" id="create-chat-empty">Chưa có tin nhắn nào. Hãy nhắn để trao đổi với đối tác.</p>
+            <form class="live-chat-form" id="create-chat-form">
+              <input id="create-chat-input" type="text" maxlength="300" autocomplete="off" placeholder="Nhắn cho đối tác..." aria-label="Nội dung tin nhắn">
+              <button class="btn btn-primary btn-sm" type="submit" id="create-chat-send">Gửi</button>
+            </form>
+          </div>
+          <ol class="live-events" id="create-live-events" aria-label="Nhật ký phòng"></ol>
+        </div>
         <div class="result-actions">
           <button class="btn btn-primary" type="button" id="copy-created">Sao chép mã</button>
+          <button class="btn btn-secondary" type="button" id="copy-invite">Sao chép link mời</button>
+          <button class="btn btn-secondary" type="button" id="leave-created">Rời phòng</button>
           <button class="btn btn-secondary" type="button" id="create-again">Tạo phòng khác</button>
         </div>
-        <p class="result-note">Bản giao diện xem trước: mã phòng chỉ hiển thị trên trình duyệt này và chưa được lưu trên máy chủ.</p>
+        <p class="result-note" id="create-result-note">Bản giao diện xem trước: mã phòng chỉ hiển thị trên trình duyệt này và chưa được lưu trên máy chủ.</p>
       </div>
     </div>
   </dialog>
@@ -544,7 +573,8 @@
           <p class="field-hint" id="join-code-hint">Mã gồm 8 ký tự chữ và số, không có dấu cách.</p>
           <p class="field-error" id="join-code-error" hidden>Mã phòng cần đủ 8 ký tự chữ và số.</p>
         </div>
-        <button class="btn btn-primary btn-block" type="submit">Vào phòng</button>
+        <p class="field-hint ws-hint" id="join-conn" role="status">Chưa kết nối máy chủ</p>
+        <button class="btn btn-primary btn-block" type="submit" id="join-submit">Vào phòng</button>
       </form>
 
       <div class="dialog-result" id="join-result" hidden>
@@ -552,19 +582,35 @@
         <div class="join-card">
           <div class="join-card-head">
             <span class="room-code" id="join-code-label">KQ4M2X7D</span>
-            <span class="status"><span class="status-dot" aria-hidden="true"></span>Đang giữ tiền</span>
+            <span class="status"><span class="status-dot" aria-hidden="true"></span><span id="join-status-label">Đang giữ tiền</span></span>
           </div>
           <dl class="ledger room-ledger">
-            <div class="ledger-row"><dt>Số tiền đang giữ</dt><i class="leader" aria-hidden="true"></i><dd class="num">2.500.000đ</dd></div>
-            <div class="ledger-row"><dt>Người mua</dt><i class="leader" aria-hidden="true"></i><dd>Minh Anh</dd></div>
-            <div class="ledger-row"><dt>Người bán</dt><i class="leader" aria-hidden="true"></i><dd>Hoàng Nam</dd></div>
-            <div class="ledger-row"><dt>Trạng thái</dt><i class="leader" aria-hidden="true"></i><dd>Đang giao hàng</dd></div>
+            <div class="ledger-row"><dt>Giá trị giao dịch</dt><i class="leader" aria-hidden="true"></i><dd class="num" id="join-amount">2.500.000đ</dd></div>
+            <div class="ledger-row" id="join-desc-row" hidden><dt>Mô tả</dt><i class="leader" aria-hidden="true"></i><dd id="join-desc"></dd></div>
+            <div class="ledger-row"><dt>Người mua</dt><i class="leader" aria-hidden="true"></i><dd id="join-buyer">Minh Anh</dd></div>
+            <div class="ledger-row"><dt>Người bán</dt><i class="leader" aria-hidden="true"></i><dd id="join-seller">Hoàng Nam</dd></div>
+            <div class="ledger-row"><dt>Trạng thái</dt><i class="leader" aria-hidden="true"></i><dd id="join-state">Đang giao hàng</dd></div>
           </dl>
         </div>
-        <div class="result-actions">
-          <button class="btn btn-secondary" type="button" id="join-again">Nhập mã khác</button>
+        <div class="live-room" id="join-live" hidden>
+          <p class="live-status" id="join-live-status"></p>
+          <p class="live-people" id="join-live-people"></p>
+          <div class="live-actions" id="join-live-actions"></div>
+          <div class="live-chat" id="join-chat">
+            <p class="live-chat-head">Trao đổi trực tiếp</p>
+            <ol class="live-chat-list" id="join-chat-list" aria-label="Tin nhắn trong phòng"></ol>
+            <p class="live-chat-empty" id="join-chat-empty">Chưa có tin nhắn nào. Hãy nhắn để trao đổi với đối tác.</p>
+            <form class="live-chat-form" id="join-chat-form">
+              <input id="join-chat-input" type="text" maxlength="300" autocomplete="off" placeholder="Nhắn cho đối tác..." aria-label="Nội dung tin nhắn">
+              <button class="btn btn-primary btn-sm" type="submit" id="join-chat-send">Gửi</button>
+            </form>
+          </div>
+          <ol class="live-events" id="join-live-events" aria-label="Nhật ký phòng"></ol>
         </div>
-        <p class="result-note">Bản giao diện xem trước: phòng mẫu hiển thị dữ liệu minh hoạ, chưa tải dữ liệu từ máy chủ.</p>
+        <div class="result-actions">
+          <button class="btn btn-secondary" type="button" id="join-again">Rời phòng / nhập mã khác</button>
+        </div>
+        <p class="result-note" id="join-result-note">Bản giao diện xem trước: phòng mẫu hiển thị dữ liệu minh hoạ, chưa tải dữ liệu từ máy chủ.</p>
       </div>
     </div>
   </dialog>
