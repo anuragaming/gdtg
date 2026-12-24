@@ -1,18 +1,85 @@
 # GDTG — Giao diện web giao dịch trung gian
 
-Landing page cho dịch vụ giao dịch trung gian (escrow) **GDTG**, viết bằng HTML, CSS và JavaScript thuần, không cần bước build. Giao diện lấy cảm hứng cấu trúc từ [lowpay.vn](https://lowpay.vn) nhưng được thiết kế lại theo hướng doanh nghiệp: nền trung tính, màu nhấn xanh dương – navy, kiểu chữ sans-serif và bố cục lưới rõ ràng.
+Landing page cho dịch vụ giao dịch trung gian (escrow) **GDTG**: nền trung tính, màu nhấn xanh dương – navy, kiểu chữ sans-serif, bố cục lưới rõ ràng — nhưng nay kèm **máy chủ WebSocket thật** để tạo/vào phòng và cập nhật tức thời hai bên.
 
 **Xem trước:** https://anuragaming.github.io/gdtg/
 
-## Chạy local
+> Trên GitHub Pages, giao diện chỉ chạy ở chế độ xem trước (dữ liệu mô phỏng phía trình duyệt).
+> Nhấn **Tạo phòng / Vào phòng** khi đã khởi chạy máy chủ bên dưới để dùng **thật** qua WebSocket.
+
+## Chạy local (khuyến nghị)
 
 ```bash
 cd gdtg
-python3 -m http.server 8000
-# mở http://localhost:8000
+npm install
+npm start
+# mở http://localhost:8000  (hoặc $PORT khác)
 ```
 
-Hoặc mở trực tiếp `index.html` bằng trình duyệt.
+Máy chủ (`server/index.js`) đồng thời:
+- phục vụ toàn bộ landing page tĩnh,
+- mở WebSocket endpoint `ws://localhost:8000/ws` để tạo phòng, vào phòng, và tất toán — cập nhật **tức thời** cho cả hai bên.
+
+Không cần bước build, chỉ cần Node.js ≥ 18.
+
+Để chạy nhanh không cần cài gì: vẫn `python3 -m http.server 8000` như cũ, hoặc mở `index.html` trực tiếp — giao diện sẽ hiển thị chế độ xem trước.
+
+## WebSocket & phòng giao dịch thực
+
+Luồng hoạt động (hai cửa sổ / hai thiết bị, cùng một máy chủ):
+
+1. **Tạo phòng** — nhập vai trò (người mua/người bán), giá trị, tên (tùy chọn), mô tả (tùy chọn). Máy chủ sinh mã 8 ký tự duy nhất và giữ phòng trong bộ nhớ.
+2. **Vào phòng** — đối tác nhập mã 8 ký tự (+ tên tùy chọn). Vai trò tự suy từ phòng còn thiếu (ví dụ creator là người mua thì người tham gia là người bán).
+3. **Cập nhật tức thời** — cả hai bên cùng nhìn thấy trạng thái và lịch sử hoạt động qua WebSocket (`room_update` broadcast đến mọi thành viên phòng):
+   - Người mua thanh toán (mô phỏng) → trạng thái `paid`
+   - Người bán bàn giao → trạng thái `shipped`
+   - Người mua xác nhận → trạng thái `completed` (tiền được chuyển cho người bán)
+   - Either bên có thể huỷ phòng khi chưa hoàn tất (`cancelled`) — huỷ ở giai đoạn chưa tất toán.
+4. **Rời phòng** — tách mình khỏi phòng mà giữ kết nối; khi người rời, đối tác thấy `Đã rời` trên thẻ.
+
+Phí, hạn mức, mã phòng, và trạng thái phòng đều do **máy chủ** tính và quyết định; frontend chỉ hiển thị kết quả. Chế độ mô phỏng: **chưa có tiền thật được chuyển**, lịch sử/trạng thái là sự kiện mô phỏng.
+
+### Giao thức (JSON qua WS tại `/ws`)
+
+Client → server:
+
+| Loại | Nội dung |
+| --- | --- |
+| `create` | `{ role: "buyer"\|"seller", amount: number, desc?: string, name?: string }` |
+| `join` | `{ code: string, role?: "buyer"\|"seller", name?: string }` — `role` tùy chọn, dùng để nối lại phòng sau reconnect |
+| `action` | `{ action: "pay"\|"ship"\|"confirm"\|"cancel" }` |
+| `leave` | rời phòng |
+| `ping` | kiểm tra kết nối |
+
+Server → client:
+
+| Loại | Nội dung |
+| --- | --- |
+| `welcome` | `{ viewerId }` |
+| `room_created` / `room_joined` | kết quả độc quyền của client vừa tạo/tham gia |
+| `room_update` | trạng thái phòng mới nhất cho mọi thành viên (broadcast) |
+| `action_result` | `{ action, ok, status }` — phản hồi cho thao tác |
+| `error` | `{ message }` — lỗi cho request đang chờ hoặc thao tác |
+| `pong` | trả lời `ping` |
+
+### Cấu trúc
+
+```
+gdtg/
+├── index.html                # Toàn bộ nội dung, dialog và SVG (+ dialog phòng trực tiếp)
+├── favicon.svg
+├── .nojekyll                  # GitHub Pages không chạy Jekyll
+├── package.json               # Cấu hình `ws` (dependency) và npm start
+├── server/
+│   └── index.js               # Static files + WebSocket (rooms, trạng thái, broadcast)
+├── assets/
+│   ├── app.js                 # Logic giao diện + kết nối realtime.js
+│   ├── realtime.js            # Client WebSocket (kết nối, reconnect, API phòng)
+│   ├── styles.css             # Token, layout, component, giao diện phòng trực tiếp
+│   ├── og.png                 # Ảnh chia sẻ 1200×630
+│   └── fonts/                 # Be Vietnam Pro, JetBrains Mono (OFL)
+└── README.md
+```
 
 ## Giao diện đã có
 
@@ -21,44 +88,25 @@ Hoặc mở trực tiếp `index.html` bằng trình duyệt.
 - Quy trình 4 bước: tạo phòng & gửi mã, thanh toán VietQR, bàn giao & kiểm tra, tất toán.
 - Biểu phí dịch vụ và máy tính phí theo giá trị giao dịch (dưới 20.000đ miễn phí; 3.000đ / 5.000đ / 10.000đ / 1%).
 - 5 cam kết: giữ tiền an toàn, xử lý tranh chấp, biên bản đầy đủ, cập nhật tức thời, xác nhận hai chiều.
-- Dialog **Tạo phòng**: chọn vai trò, nhập giá trị, tính phí trực tiếp và sinh mã phòng 8 ký tự (chạy hoàn toàn phía trình duyệt).
-- Dialog **Vào phòng**: nhập mã 8 ký tự, xem phòng mẫu.
-- Dải CTA navy, footer 4 cột, dialog thông tin pháp lý, menu di động, nút sao chép mã, focus ring, hỗ trợ `prefers-reduced-motion`.
-- Hiệu ứng chuyển động nhẹ chỉ dùng `transform`/`opacity`: nội dung hiện dần khi cuộn tới, thanh tiến trình đọc trang, số tiền hero chạy một lần, thẻ phòng nghiêng rất nhẹ theo chuột trên desktop; pulse trạng thái tự tạm dừng khi thẻ ra khỏi màn hình và toàn bộ hiệu ứng tự tắt ở chế độ `prefers-reduced-motion`.
-- Responsive từ 320px đến desktop; font tự host (không gọi Google Fonts lúc chạy).
+- Dialog **Tạo phòng**: chọn vai trò, nhập giá trị, tính phí trực tiếp và tạo phòng qua WebSocket (chế độ xem trước nếu không có máy chủ).
+- Dialog **Vào phòng**: nhập mã 8 ký tự, vào phòng qua WebSocket (chế độ xem trước nếu không có máy chủ).
+- Dialog **Phòng trực tiếp**: mã phòng, trạng thái (`Đang chờ thanh toán` / `Đã thanh toán` / `Đã bàn giao` / `Hoàn tất` / `Đã huỷ`), số tiền, hai bên tham gia (xem online/rời), nút hành động theo vai trò và lịch sử hoạt động, cập nhật realtime qua WebSocket.
+- Pill trạng thái kết nối ở header: `Trực tiếp` / `Xem trước` — khi online, nhấn mở lại dialog phòng.
+- Pill hiệu ứng chuyển động nhẹ chỉ dùng `transform`/`opacity`, hỗ trợ `prefers-reduced-motion`.
+- Responsive từ 320px đến desktop; font tự host.
 
 ## Lưu ý
 
-Đây là **bản giao diện xem trước**, chưa kết nối máy chủ hay cơ sở dữ liệu:
-
-- Dữ liệu phòng (`KQ4M2X7D`, `Minh Anh`, `Hoàng Nam`, `2.500.000đ`…) là dữ liệu mẫu.
-- Mã phòng sinh từ dialog Tạo phòng chỉ hiển thị trên trình duyệt, không được lưu lại.
-- Phòng hiện ra từ dialog Vào phòng là phòng mẫu, không phụ thuộc mã đã nhập.
-- Các mục Pháp lý đang để nội dung chờ hoàn thiện.
-
-Khi nối backend, các điểm cần thay nằm trong `assets/app.js` (tính phí, tạo phòng, vào phòng, sao chép) và dữ liệu mẫu trong `index.html`.
-
-## Cấu trúc
-
-```
-gdtg/
-├── index.html              # Toàn bộ nội dung, dialog và SVG
-├── favicon.svg
-├── .nojekyll               # GitHub Pages không chạy Jekyll
-└── assets/
-    ├── styles.css          # Token, layout, component, responsive
-    ├── app.js              # Máy tính phí, dialog, menu, sao chép
-    ├── og.png              # Ảnh chia sẻ 1200×630
-    └── fonts/              # Be Vietnam Pro, JetBrains Mono (OFL)
-```
+- Khi chạy trên GitHub Pages, toàn bộ dữ liệu phòng là **mẫu phía trình duyệt** (hero card, chế độ xem trước của Tạo/Vào phòng).
+- Khi chạy bằng `npm start`, tạo/vào phòng thật — nhưng chỉ trong **bộ nhớ đang chạy**: restart server là mất phòng. Muốn lưu bền vững cần thêm cơ sở dữ liệu.
+- Chế độ mô phỏng: nút **"Xác nhận đã thanh toán / bàn giao / xác nhận"** chỉ đóng vai trò giả lập giao dịch, **không** chuyển tiền thật. Tích hợp VietQR và xử lý tiền thực là bước tiếp theo ngoài phạm vi dự án này.
+- Pháp lý hiện để nội dung chờ hoàn thiện.
 
 ## Hướng thiết kế
 
 - **Sản phẩm:** dịch vụ giữ tiền trung gian cho giao dịch online giữa người mua và người bán tại Việt Nam, thanh toán VietQR.
 - **Tính cách:** điềm tĩnh, rõ ràng, công bằng.
-- **Thế giới:** doanh nghiệp tài chính – công nghệ, nền trung tính lạnh, một màu nhấn xanh dương, các khối dữ liệu có cấu trúc.
-- **Điểm nhấn:** thẻ phòng giao dịch ở hero; bảng cân đối tiền trong mục “Giữ tiền an toàn”; biểu phí kèm máy tính phí; dải CTA navy.
-- **Chi tiết đặc trưng:** lưới 12 cột, thẻ bo góc nhất quán theo vai trò, số liệu dùng `tabular-nums`, mã phòng và mốc thời gian dùng font mono.
+- **Điểm nhấn:** thẻ phòng giao dịch ở hero; bảng cân đối tiền; biểu phí kèm máy tính phí; dialog phòng trực tiếp ở chế độ thật; dải CTA navy.
 
 ## Ghi công
 
