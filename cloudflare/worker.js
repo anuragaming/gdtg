@@ -72,6 +72,11 @@ function hexToBytes(hex) {
   return bytes;
 }
 
+async function sha256Hex(text) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(text)));
+  return bytesToHex(new Uint8Array(digest));
+}
+
 export class RoomHub {
   constructor(state, env) {
     this.state = state;
@@ -561,10 +566,11 @@ export class RoomHub {
 
   async userFromToken(token) {
     if (!token) return null;
-    const sess = this.sessions.get(token);
+    const key = await sha256Hex(token);
+    const sess = this.sessions.get(key);
     if (!sess) return null;
     if (!sess.exp || sess.exp <= Date.now()) {
-      this.sessions.delete(token);
+      this.sessions.delete(key);
       await this.persistAuth();
       return null;
     }
@@ -573,7 +579,8 @@ export class RoomHub {
 
   async makeSession(userId) {
     const token = randomHex(24);
-    this.sessions.set(token, { userId, exp: Date.now() + SESSION_TTL_MS });
+    // Chỉ lưu hash của token — lộ storage cũng không lấy được phiên đăng nhập.
+    this.sessions.set(await sha256Hex(token), { userId, exp: Date.now() + SESSION_TTL_MS });
     await this.persistAuth();
     return token;
   }
@@ -628,7 +635,9 @@ export class RoomHub {
 
   async verifyTurnstile(token, request) {
     const secret = this.env.TURNSTILE_SECRET_KEY;
-    if (!secret) return true; // chưa cấu hình Turnstile — bỏ qua (chế độ phát triển)
+    // Chưa cấu hình gì (môi trường dev) thì bỏ qua. Đã đặt site key mà thiếu secret
+    // thì chặn đăng nhập (fail-closed) — phải đặt cả hai khóa cùng lúc.
+    if (!secret) return !this.env.TURNSTILE_SITE_KEY;
     if (!token) return false;
     try {
       const form = new FormData();
@@ -728,7 +737,7 @@ export class RoomHub {
 
   async authLogout(request) {
     const token = this.bearerToken(request);
-    if (token && this.sessions.delete(token)) await this.persistAuth();
+    if (token && this.sessions.delete(await sha256Hex(token))) await this.persistAuth();
     return this.json({ ok: true });
   }
 
@@ -853,9 +862,12 @@ export class RoomHub {
         break;
       }
     }
-    if (!user && profile.email) user = this.users.get(profile.email) || null;
     if (!user) {
       const email = profile.email || `${provider}_${profile.sub}@no-email.local`;
+      // Không tự liên kết tài khoản OAuth với tài khoản mật khẩu trùng email:
+      // hệ thống chưa xác minh quyền sở hữu email, liên kết tự động sẽ cho phép
+      // kẻ tấn công chiếm sẵn tài khoản bằng email của nạn nhân rồi vẫn giữ mật khẩu.
+      const emailTaken = [...this.users.values()].some((candidate) => candidate.email === email);
       user = {
         id: this.newUserId(),
         email,
@@ -864,7 +876,7 @@ export class RoomHub {
         providers: {},
         createdAt: nowIso()
       };
-      this.users.set(email, user);
+      this.users.set(emailTaken ? `${provider}:${profile.sub}` : email, user);
     }
     if (!user.providers) user.providers = {};
     user.providers[provider] = profile.sub;

@@ -38,6 +38,8 @@ GitHub Pages là bản tĩnh nhưng thẻ meta `gdtg-ws-url` hiện đã trỏ t
 
 Thư mục `cloudflare/` chứa bản Worker tương đương `server.js` (cùng giao thức), còn `wrangler.toml` ở gốc repo để deploy được cả bằng CLI lẫn Workers Builds trên dashboard: một Durable Object giữ toàn bộ phòng và lưu bền vào DO storage — phòng không mất khi Worker khởi động lại. Worker hiện tại đã deploy tại `wss://gdtg.nhatanhngo627.workers.dev/ws` và được cấu hình trong thẻ meta `gdtg-ws-url` của `index.html`; muốn đổi máy chủ thì sửa thẻ meta hoặc truyền `?ws=` trên URL. Trang tĩnh có thể để nguyên trên GitHub Pages hoặc chuyển sang Cloudflare Pages. Chi tiết và giới hạn free tier: xem `cloudflare/README.md`.
 
+**Đăng nhập & bảo vệ chống robot (Cloudflare):** tài khoản lưu trong Durable Object (mật khẩu băm PBKDF2, phiên 30 ngày). Để bật thêm các tính năng bảo vệ/đăng nhập nhanh, đặt biến cho Worker trong dashboard (Settings → Variables and Secrets): `TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY` (tạo widget ở mục Turnstile, thêm domain `anuragaming.github.io` và `localhost`), `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` và/hoặc `FACEBOOK_APP_ID` + `FACEBOOK_APP_SECRET` (tạo ứng dụng OAuth, redirect URI `https://gdtg.nhatanhngo627.workers.dev/auth/google/callback` và `.../auth/facebook/callback`). Chưa đặt biến nào thì đăng nhập email/mật khẩu vẫn chạy, nút Google/Facebook và ô Turnstile tự ẩn.
+
 ## Giao diện đã có
 
 - Hero bất đối xứng với thẻ **Phòng giao dịch** mẫu: số tiền đang giữ, phí, hai bên và tiến độ 4 bước.

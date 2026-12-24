@@ -69,7 +69,7 @@ Qua WebSocket, client đã đăng nhập gửi `{type:"auth", token}` ngay sau k
 
 1. Dashboard Cloudflare → **Turnstile** → Add site → thêm domain `anuragaming.github.io` (và `localhost` nếu test cục bộ).
 2. Lấy **Site Key** đặt vào biến `TURNSTILE_SITE_KEY`, **Secret Key** đặt vào secret `TURNSTILE_SECRET_KEY` của Worker (Settings → Variables and Secrets).
-3. Chưa đặt secret thì Turnstile tự tắt (vẫn đăng nhập bình thường) — tiện cho môi trường phát triển.
+3. Phải đặt **cả hai** khóa cùng lúc: chưa cấu hình gì thì Turnstile tự tắt (vẫn đăng nhập bình thường, tiện cho phát triển); đã đặt site key mà thiếu secret thì đăng nhập bị chặn (fail-closed) cho đến khi đặt đủ secret.
 
 ### Bật Google / Facebook
 

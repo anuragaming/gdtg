@@ -275,4 +275,26 @@ assert(r.status === 200, "logout ok");
 r = await api("/auth/me", { token: tokenLan2 });
 assert(r.status === 401, "token revoked after logout");
 
+// --- hardening: session tokens are hashed at rest ---
+const storedSessions = state.storageData.get("sessions:v1") || {};
+const storedKeys = Object.keys(storedSessions);
+assert(storedKeys.length > 0 && storedKeys.every((k) => /^[0-9a-f]{64}$/.test(k)), "session keys are sha256 hashes, not raw tokens");
+assert(!storedKeys.includes(token2), "raw token never stored");
+
+// --- hardening: OAuth upsert never auto-links a password account by email ---
+const lanUser = hub2.users.get("lananh@example.com");
+const oauthUser = await hub2.upsertOAuthUser("google", { sub: "g-sub-1", email: "lananh@example.com", name: "Lan Anh Google" });
+assert(oauthUser.id !== lanUser.id, "google account with same email stays a separate user");
+r = await api("/auth/login", { method: "POST", body: { email: "lananh@example.com", password: "mat-khau-123" } });
+assert(r.status === 200, "original password account still logs in with its own password");
+const oauthAgain = await hub2.upsertOAuthUser("google", { sub: "g-sub-1", email: "lananh@example.com", name: "Lan Anh Google" });
+assert(oauthAgain.id === oauthUser.id, "same google sub resolves to same oauth user");
+
+// --- hardening: Turnstile fail-closed when site key set but secret missing ---
+const fakeReq = { headers: new Headers() };
+assert((await hub2.verifyTurnstile("", fakeReq)) === true, "turnstile bypass when nothing configured");
+const hubTs = new RoomHub(fakeState(), { TURNSTILE_SITE_KEY: "1x00000000000000000000AA" });
+await hubTs.ready;
+assert((await hubTs.verifyTurnstile("anything", fakeReq)) === false, "turnstile fail-closed when site key set but secret missing");
+
 console.log("ALL WORKER MOCK TESTS PASSED, main room =", code);
