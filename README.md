@@ -15,7 +15,7 @@ python3 -m http.server 8000
 # mở http://localhost:8000
 ```
 
-Trang sẽ nối tới WebSocket trong thẻ meta (`wss://gdtg.nhatanhngo627.workers.dev/ws`) nếu có mạng. Muốn dùng máy chủ Node cục bộ ở repo `gdtg-ws` thay thế, thêm `?ws=ws://localhost:3000/ws` vào URL.
+Trang sẽ nối tới WebSocket trong thẻ meta (`wss://gdtg-ws.nhatanhngo627.workers.dev/ws`) nếu có mạng. Muốn dùng máy chủ Node cục bộ ở repo `gdtg-ws` thay thế, thêm `?ws=ws://localhost:3000/ws` vào URL.
 
 ## Phần máy chủ (repo riêng `gdtg-ws`)
 
