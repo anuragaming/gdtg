@@ -5,7 +5,8 @@ const crypto = require("crypto");
 const os = require("os");
 const { WebSocket, WebSocketServer } = require("ws");
 
-const ROOT = __dirname;
+const PAGES_ROOT = path.join(__dirname, "cloudflare", "pages");
+const ROOT = PAGES_ROOT;
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || "0.0.0.0";
 const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";

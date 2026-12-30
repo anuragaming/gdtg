@@ -1312,7 +1312,7 @@
     if (createResultNote) {
       createResultNote.textContent = liveEnabled
         ? "Không kết nối được máy chủ WebSocket, đang dùng chế độ xem trước. Hãy chạy npm start rồi mở lại trang để test phòng thật."
-        : "Bản xem trước trên GitHub Pages: mã phòng chỉ hiển thị trên trình duyệt này và chưa được lưu trên máy chủ.";
+        : "Bản xem trước: mã phòng chỉ hiển thị trên trình duyệt này và chưa được lưu trên máy chủ.";
     }
 
     createForm.hidden = true;
@@ -1341,7 +1341,7 @@
     if (joinResultNote) {
       joinResultNote.textContent = liveEnabled
         ? "Không kết nối được máy chủ WebSocket, đang hiển thị phòng mẫu. Hãy chạy npm start rồi mở lại trang để test phòng thật."
-        : "Bản xem trước trên GitHub Pages: phòng mẫu hiển thị dữ liệu minh hoạ, chưa tải dữ liệu từ máy chủ.";
+        : "Bản xem trước: phòng mẫu hiển thị dữ liệu minh hoạ, chưa tải dữ liệu từ máy chủ.";
     }
 
     joinForm.hidden = true;
@@ -2087,7 +2087,7 @@
     },
     privacy: {
       title: "Chính sách bảo mật",
-      body: "Chính sách bảo mật đang được hoàn thiện cho bản giao diện xem trước. Trên GitHub Pages, trang hiện nối tới Cloudflare Worker được cấu hình sẵn: khi bạn tạo hoặc vào phòng, mã phòng, giá trị giao dịch, mô tả, trạng thái phòng và tin nhắn chat sẽ được gửi qua Worker để đồng bộ hai bên; dữ liệu phòng lưu trong Durable Object storage của Worker. Nếu không kết nối được máy chủ, trang chỉ hiển thị dữ liệu mẫu trong trình duyệt và không gửi dữ liệu phòng đi đâu."
+      body: "Chính sách bảo mật đang được hoàn thiện cho bản giao diện xem trước. Trang này nối tới Cloudflare Worker được cấu hình sẵn: khi bạn tạo hoặc vào phòng, mã phòng, giá trị giao dịch, mô tả, trạng thái phòng và tin nhắn chat sẽ được gửi qua Worker để đồng bộ hai bên; dữ liệu phòng lưu trong Durable Object storage của Worker. Nếu không kết nối được máy chủ, trang chỉ hiển thị dữ liệu mẫu trong trình duyệt và không gửi dữ liệu phòng đi đâu."
     },
     disputes: {
       title: "Tranh chấp & hoàn tiền",

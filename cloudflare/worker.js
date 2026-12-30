@@ -803,7 +803,8 @@ export class RoomHub {
     try {
       const url = new URL(target);
       if (this.env.AUTH_RETURN_ORIGIN && url.origin === this.env.AUTH_RETURN_ORIGIN) return true;
-      if (url.protocol === "https:" && url.hostname === "anuragaming.github.io") return true;
+      if (url.protocol === "https:" && url.hostname === "gdtg.pages.dev") return true;
+      if (url.protocol === "https:" && url.hostname.endsWith(".pages.dev")) return true;
       if ((url.protocol === "http:" || url.protocol === "https:") && (url.hostname === "localhost" || url.hostname === "127.0.0.1")) return true;
       return false;
     } catch {

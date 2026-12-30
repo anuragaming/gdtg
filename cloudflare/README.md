@@ -1,6 +1,6 @@
 # GDTG trên Cloudflare Workers (+ Pages)
 
-Trang tĩnh để trên **Cloudflare Pages** (hoặc GitHub Pages như hiện tại), còn WebSocket chạy trên **Worker** với một **Durable Object** giữ phòng. Giao thức giữa client và Worker giữ nguyên như `server.js` (Node), nên client hiện tại dùng lại được — chỉ cần trỏ tới endpoint `wss://...` của Worker.
+Trang tĩnh để trên **Cloudflare Pages** (thư mục `cloudflare/pages/`), còn WebSocket chạy trên **Worker** với một **Durable Object** giữ phòng. Giao thức giữa client và Worker giữ nguyên như `server.js` (Node), nên client hiện tại dùng lại được — chỉ cần trỏ tới endpoint `wss://...` của Worker.
 
 ## Kiến trúc
 
@@ -39,19 +39,23 @@ Kiểm tra nhanh: mở `https://gdtg-ws.<tài-khoản>.workers.dev/healthz` ph�
 Hai cách (chọn một):
 
 1. **Nhanh để test:** thêm tham số vào URL trang, ví dụ
-   `https://anuragaming.github.io/gdtg/?ws=wss://gdtg-ws.<tài-khoản>.workers.dev/ws`
+   `https://gdtg.pages.dev/?ws=wss://gdtg-ws.<tài-khoản>.workers.dev/ws`
    (cả hai bên cùng dùng URL có tham số này, hoặc dùng link mời `?room=...` kèm `ws`).
-2. **Cố định:** điền URL `wss://...` vào thẻ meta trong `index.html`:
-   `<meta name="gdtg-ws-url" content="wss://gdtg-ws.<tài-khoản>.workers.dev/ws">`
-   rồi commit/push (hoặc deploy lại Pages).
+2. **Cố định (đang dùng):** thẻ meta trong `cloudflare/pages/index.html`:
+   `<meta name="gdtg-ws-url" content="wss://gdtg.nhatanhngo627.workers.dev/ws">`
+   muốn đổi máy chủ thì sửa thẻ meta rồi upload lại Pages.
 
-## Đưa trang lên Cloudflare Pages (tuỳ chọn)
+## Đưa trang lên Cloudflare Pages — kéo-thả, không cần GitHub
 
-Trang đang chạy tốt trên GitHub Pages nên không bắt buộc. Nếu muốn chuyển hẳn sang Cloudflare Pages: tạo Pages project từ cùng repo GitHub này, build command để trống, output directory là `.` (gốc repo). Các file `server.js`, `package.json`, thư mục `cloudflare/` và `node_modules/` không cần cho bản tĩnh nhưng để nguyên cũng không hại.
+1. Vào dashboard Cloudflare → **Workers & Pages** → **Create** → tab **Pages** → **Upload assets**.
+2. Đặt tên project (ví dụ `gdtg`) → chuôi tên miền sẽ là `https://gdtg.pages.dev` (mỗi tài khoản có đuôi riêng).
+3. Kéo-thả **toàn bộ thư mục `cloudflare/pages/`** (hoặc file zip đã đóng gói sẵn trong thư mục gốc của bản copy này) vào ô upload → **Deploy site**.
+
+Thư mục `cloudflare/pages/` chỉ chứa phần web tĩnh (`index.html`, `assets/`, `favicon.svg`) — không chứa mã Worker/Node. Sửa web sau này: sửa trong thư mục đó rồi upload lại (Pages → Deployments → Create new deployment), hoặc nối repo Git nếu muốn tự động hoá.
 
 ## Đăng nhập, quay lại phòng & chống robot
 
-Worker có sẵn các đầu mối HTTP (trang gọi từ GitHub Pages sang, đã mở CORS cho `Authorization`):
+Worker có sẵn các đầu mối HTTP (trang trên Pages gọi sang, đã mở CORS cho `Authorization`):
 
 | Đầu mối | Việc |
 | --- | --- |
@@ -67,7 +71,7 @@ Qua WebSocket, client đã đăng nhập gửi `{type:"auth", token}` ngay sau k
 
 ### Bật Turnstile (xác minh không phải robot)
 
-1. Dashboard Cloudflare → **Turnstile** → Add site → thêm domain `anuragaming.github.io` (và `localhost` nếu test cục bộ).
+1. Dashboard Cloudflare → **Turnstile** → Add site → thêm domain `gdtg.pages.dev` (đổi theo tên project Pages của bạn) và `localhost` nếu test cục bộ.
 2. Lấy **Site Key** đặt vào biến `TURNSTILE_SITE_KEY`, **Secret Key** đặt vào secret `TURNSTILE_SECRET_KEY` của Worker (Settings → Variables and Secrets).
 3. Phải đặt **cả hai** khóa cùng lúc: chưa cấu hình gì thì Turnstile tự tắt (vẫn đăng nhập bình thường, tiện cho phát triển); đã đặt site key mà thiếu secret thì đăng nhập bị chặn (fail-closed) cho đến khi đặt đủ secret.
 
@@ -78,7 +82,7 @@ Tạo ứng dụng OAuth ở Google Cloud Console / developers.facebook.com, đ�
 - `https://gdtg.nhatanhngo627.workers.dev/auth/google/callback`
 - `https://gdtg.nhatanhngo627.workers.dev/auth/facebook/callback`
 
-(đổi tên miền nếu Worker của bạn khác). Nút Google/Facebook chỉ hiện trên trang khi biến đã đặt; đăng nhập xong Worker đưa người dùng về lại trang kèm phiên trong URL băm, trang tự cất phiên và xoá băm khỏi URL. Trang trả về được phép mặc định gồm `anuragaming.github.io` và `localhost` — có thể mở thêm bằng biến `AUTH_RETURN_ORIGIN`.
+(đổi tên miền nếu Worker của bạn khác). Nút Google/Facebook chỉ hiện trên trang khi biến đã đặt; đăng nhập xong Worker đưa người dùng về lại trang kèm phiên trong URL băm, trang tự cất phiên và xoá băm khỏi URL. Trang trả về được phép mặc định gồm mọi tên miền `*.pages.dev` và `localhost` — có thể mở thêm bằng biến `AUTH_RETURN_ORIGIN`.
 
 ## Giới hạn cần biết
 

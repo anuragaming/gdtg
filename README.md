@@ -1,8 +1,8 @@
 # GDTG — Giao diện web giao dịch trung gian
 
-Landing page cho dịch vụ giao dịch trung gian (escrow) **GDTG**, viết bằng HTML, CSS và JavaScript thuần, không cần bước build cho giao diện. Kèm theo là máy chủ Node + WebSocket (`server.js`) để test phòng giao dịch thật và bản Cloudflare Worker tương đương (`cloudflare/worker.js`) đang được cấu hình cho GitHub Pages. Giao diện lấy cảm hứng cấu trúc từ [lowpay.vn](https://lowpay.vn) nhưng được thiết kế lại theo hướng doanh nghiệp: nền trung tính, màu nhấn xanh dương – navy, kiểu chữ sans-serif và bố cục lưới rõ ràng.
+Landing page cho dịch vụ giao dịch trung gian (escrow) **GDTG**, viết bằng HTML, CSS và JavaScript thuần, không cần bước build cho giao diện. Phần web tĩnh nằm trong `cloudflare/pages/` để đưa thẳng lên **Cloudflare Pages**; kèm theo là máy chủ Node + WebSocket (`server.js`) để test cục bộ và Worker trên Cloudflare (`cloudflare/worker.js`). Giao diện lấy cảm hứng cấu trúc từ [lowpay.vn](https://lowpay.vn) nhưng được thiết kế lại theo hướng doanh nghiệp: nền trung tính, màu nhấn xanh dương – navy, kiểu chữ sans-serif và bố cục lưới rõ ràng.
 
-**Xem trực tiếp:** https://anuragaming.github.io/gdtg/ (trang tĩnh + WebSocket tới Cloudflare Worker)
+**Xem trực tiếp:** https://gdtg.pages.dev/ (Cloudflare Pages + WebSocket tới Cloudflare Worker)
 
 ## Chạy xem giao diện
 
@@ -12,7 +12,7 @@ python3 -m http.server 8000
 # mở http://localhost:8000
 ```
 
-Hoặc mở trực tiếp `index.html` bằng trình duyệt. Trang sẽ nối tới WebSocket trong thẻ meta nếu có mạng.
+Hoặc mở trực tiếp `cloudflare/pages/index.html` bằng trình duyệt. Trang sẽ nối tới WebSocket trong thẻ meta nếu có mạng.
 
 ## Test WebSocket thật
 
@@ -32,13 +32,13 @@ Máy chủ phục vụ luôn trang web ở cổng 3000 (đổi bằng `PORT=4000
 3. Luồng thao tác: hai bên có thể chat trực tiếp ngay trong phòng (tối đa 300 ký tự/tin, có đếm tin chưa đọc ở thanh phòng trực tiếp); người mua bấm “Tôi đã thanh toán VietQR” → người bán bấm “Đánh dấu đã bàn giao” → người mua bấm “Xác nhận hoàn tất — tất toán”. Hai bên cũng mở được tranh chấp hoặc huỷ phòng trước khi thanh toán, và thấy trạng thái cập nhật tức thời. Rời phòng trước khi thanh toán sẽ nhường lại vai đó cho người khác vào thay; rời phòng sau khi đã thanh toán chỉ ngắt kết nối, vai vẫn được giữ.
 4. Muốn test hai thiết bị: để cả hai cùng một WiFi, mở địa chỉ IP máy chạy máy chủ mà terminal in ra (ví dụ `http://192.168.1.10:3000`) thay cho `localhost`.
 
-GitHub Pages là bản tĩnh nhưng thẻ meta `gdtg-ws-url` hiện đã trỏ tới Cloudflare Worker (`wss://gdtg.nhatanhngo627.workers.dev/ws`), nên mở link GitHub Pages là dùng WebSocket thật, không cần thêm tham số. Nếu mở trang từ một máy chủ tĩnh khác cổng (ví dụ `python3 -m http.server 8000`), hãy thêm tham số `?ws=ws://localhost:3000/ws` vào URL để ghi đè sang máy chủ Node cục bộ.
+Cloudflare Pages là bản tĩnh nhưng thẻ meta `gdtg-ws-url` hiện đã trỏ tới Cloudflare Worker (`wss://gdtg.nhatanhngo627.workers.dev/ws`), nên mở link Pages là dùng WebSocket thật, không cần thêm tham số. Nếu mở trang từ một máy chủ tĩnh khác cổng (ví dụ `python3 -m http.server 8000`), hãy thêm tham số `?ws=ws://localhost:3000/ws` vào URL để ghi đè sang máy chủ Node cục bộ.
 
 ### Chạy WebSocket trên Cloudflare Workers + Pages
 
-Thư mục `cloudflare/` chứa bản Worker tương đương `server.js` (cùng giao thức), còn `wrangler.toml` ở gốc repo để deploy được cả bằng CLI lẫn Workers Builds trên dashboard: một Durable Object giữ toàn bộ phòng và lưu bền vào DO storage — phòng không mất khi Worker khởi động lại. Worker hiện tại đã deploy tại `wss://gdtg.nhatanhngo627.workers.dev/ws` và được cấu hình trong thẻ meta `gdtg-ws-url` của `index.html`; muốn đổi máy chủ thì sửa thẻ meta hoặc truyền `?ws=` trên URL. Trang tĩnh có thể để nguyên trên GitHub Pages hoặc chuyển sang Cloudflare Pages. Chi tiết và giới hạn free tier: xem `cloudflare/README.md`.
+Thư mục `cloudflare/` chứa bản Worker tương đương `server.js` (cùng giao thức) và bản web tĩnh trong `cloudflare/pages/`; `wrangler.toml` ở gốc repo để deploy Worker bằng CLI lẫn Workers Builds trên dashboard: một Durable Object giữ toàn bộ phòng và lưu bền vào DO storage — phòng không mất khi Worker khởi động lại. Worker hiện tại đã deploy tại `wss://gdtg.nhatanhngo627.workers.dev/ws` và được cấu hình trong thẻ meta `gdtg-ws-url` của `cloudflare/pages/index.html`; muốn đổi máy chủ thì sửa thẻ meta hoặc truyền `?ws=` trên URL. Đưa web lên Cloudflare Pages bằng cách kéo-thả thư mục `cloudflare/pages/` (hoặc file zip đã đóng gói sẵn) vào Pages → Upload assets. Chi tiết và giới hạn free tier: xem `cloudflare/README.md`.
 
-**Đăng nhập & bảo vệ chống robot (Cloudflare):** tài khoản lưu trong Durable Object (mật khẩu băm PBKDF2, phiên 30 ngày). Để bật thêm các tính năng bảo vệ/đăng nhập nhanh, đặt biến cho Worker trong dashboard (Settings → Variables and Secrets): `TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY` (tạo widget ở mục Turnstile, thêm domain `anuragaming.github.io` và `localhost`), `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` và/hoặc `FACEBOOK_APP_ID` + `FACEBOOK_APP_SECRET` (tạo ứng dụng OAuth, redirect URI `https://gdtg.nhatanhngo627.workers.dev/auth/google/callback` và `.../auth/facebook/callback`). Chưa đặt biến nào thì đăng nhập email/mật khẩu vẫn chạy, nút Google/Facebook và ô Turnstile tự ẩn.
+**Đăng nhập & bảo vệ chống robot (Cloudflare):** tài khoản lưu trong Durable Object (mật khẩu băm PBKDF2, phiên 30 ngày). Để bật thêm các tính năng bảo vệ/đăng nhập nhanh, đặt biến cho Worker trong dashboard (Settings → Variables and Secrets): `TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY` (tạo widget ở mục Turnstile, thêm domain `gdtg.pages.dev` và `localhost`), `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` và/hoặc `FACEBOOK_APP_ID` + `FACEBOOK_APP_SECRET` (tạo ứng dụng OAuth, redirect URI `https://gdtg.nhatanhngo627.workers.dev/auth/google/callback` và `.../auth/facebook/callback`). Chưa đặt biến nào thì đăng nhập email/mật khẩu vẫn chạy, nút Google/Facebook và ô Turnstile tự ẩn.
 
 ## Giao diện đã có
 
@@ -68,19 +68,18 @@ Khi đưa lên vận hành thật, cần thay tầng lưu trữ trong `server.js
 
 ```
 gdtg/
-├── index.html              # Toàn bộ nội dung, dialog và SVG
-├── server.js               # Máy chủ tĩnh + phòng WebSocket (Node, thư viện ws)
-├── cloudflare/             # Worker + Durable Object tương đương (xem README trong đó)
+├── server.js               # Máy chủ Node cục bộ (phục vụ cloudflare/pages + WebSocket)
+├── cloudflare/
+│   ├── worker.js           # Worker + Durable Object cho WebSocket/auth
+│   ├── pages/              # ĐỔI LÊN CLOUDFLARE PAGES thư mục này (chỉ phần tĩnh)
+│   │   ├── index.html
+│   │   ├── favicon.svg
+│   │   └── assets/         # styles.css, app.js, og.png, fonts/
+│   ├── mock-test.mjs       # Kiểm tra logic Worker không cần Cloudflare
+│   └── README.md           # Hướng dẫn deploy Worker + Pages
+├── wrangler.toml           # Cấu hình Worker (deploy từ gốc repo)
 ├── package.json            # Lệnh npm start và phụ thuộc ws
-├── package-lock.json       # Khoá phiên bản phụ thuộc ws
-├── .gitignore              # Bỏ qua node_modules khi đưa lên GitHub
-├── favicon.svg
-├── .nojekyll               # GitHub Pages không chạy Jekyll
-└── assets/
-    ├── styles.css          # Token, layout, component, responsive
-    ├── app.js              # Máy tính phí, dialog, menu, sao chép
-    ├── og.png              # Ảnh chia sẻ 1200×630
-    └── fonts/              # Be Vietnam Pro, JetBrains Mono (OFL)
+└── package-lock.json       # Khoá phiên bản phụ thuộc ws
 ```
 
 ## Hướng thiết kế
@@ -94,5 +93,5 @@ gdtg/
 ## Ghi công
 
 - Quy trình thiết kế: [**unslop**](https://github.com/heydamir/unslop) của Damir Sokolovsky, giấy phép CC BY 4.0.
-- Font: Be Vietnam Pro, JetBrains Mono — SIL Open Font License 1.1 (xem `assets/fonts/licenses/`).
+- Font: Be Vietnam Pro, JetBrains Mono — SIL Open Font License 1.1 (xem `cloudflare/pages/assets/fonts/licenses/`).
 - Cấu trúc nội dung và các mốc biểu phí tham khảo từ lowpay.vn; mã nguồn, giao diện và hình ảnh trong repo này được viết mới.
