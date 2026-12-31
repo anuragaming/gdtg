@@ -538,6 +538,21 @@
         <div class="live-room" id="create-live" hidden>
           <p class="live-status" id="create-live-status"></p>
           <p class="live-people" id="create-live-people"></p>
+          <div class="pay-qr" id="create-pay-qr" hidden>
+            <p class="pay-qr-head">Quét QR để chuyển tiền — chọn 1 trong 2 ngân hàng</p>
+            <div class="pay-qr-grid">
+              <figure class="pay-qr-card">
+                <div class="pay-qr-box" id="create-qr-cake"></div>
+                <figcaption>Cake · 0798592173</figcaption>
+              </figure>
+              <figure class="pay-qr-card">
+                <div class="pay-qr-box" id="create-qr-vab"></div>
+                <figcaption>VietABank · 01510729</figcaption>
+              </figure>
+            </div>
+            <p class="pay-qr-note" id="create-pay-qr-note"></p>
+            <p class="pay-qr-note">Chỉ cần quét và chuyển cho <strong>một</strong> trong hai ngân hàng trên — tiền vào tài khoản nào cũng tính là đã thanh toán phòng này. Đừng chuyển cả hai.</p>
+          </div>
           <div class="live-actions" id="create-live-actions"></div>
           <div class="live-chat" id="create-chat">
             <p class="live-chat-head">Trao đổi trực tiếp</p>
@@ -599,6 +614,21 @@
         <div class="live-room" id="join-live" hidden>
           <p class="live-status" id="join-live-status"></p>
           <p class="live-people" id="join-live-people"></p>
+          <div class="pay-qr" id="join-pay-qr" hidden>
+            <p class="pay-qr-head">Quét QR để chuyển tiền — chọn 1 trong 2 ngân hàng</p>
+            <div class="pay-qr-grid">
+              <figure class="pay-qr-card">
+                <div class="pay-qr-box" id="join-qr-cake"></div>
+                <figcaption>Cake · 0798592173</figcaption>
+              </figure>
+              <figure class="pay-qr-card">
+                <div class="pay-qr-box" id="join-qr-vab"></div>
+                <figcaption>VietABank · 01510729</figcaption>
+              </figure>
+            </div>
+            <p class="pay-qr-note" id="join-pay-qr-note"></p>
+            <p class="pay-qr-note">Chỉ cần quét và chuyển cho <strong>một</strong> trong hai ngân hàng trên — tiền vào tài khoản nào cũng tính là đã thanh toán phòng này. Đừng chuyển cả hai.</p>
+          </div>
           <div class="live-actions" id="join-live-actions"></div>
           <div class="live-chat" id="join-chat">
             <p class="live-chat-head">Trao đổi trực tiếp</p>
@@ -694,6 +724,7 @@
     </div>
   </dialog>
 
+  <script src="assets/qrcode.min.js"></script>
   <script src="assets/app.js" defer></script>
 </body>
 </html>

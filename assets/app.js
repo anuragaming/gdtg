@@ -411,6 +411,10 @@
   const createLiveStatus = document.getElementById("create-live-status");
   const createLivePeople = document.getElementById("create-live-people");
   const createLiveActions = document.getElementById("create-live-actions");
+  const createPayQr = document.getElementById("create-pay-qr");
+  const createPayQrNote = document.getElementById("create-pay-qr-note");
+  const createQrCake = document.getElementById("create-qr-cake");
+  const createQrVab = document.getElementById("create-qr-vab");
   const createChatList = document.getElementById("create-chat-list");
   const createChatEmpty = document.getElementById("create-chat-empty");
   const createChatForm = document.getElementById("create-chat-form");
@@ -437,6 +441,10 @@
   const joinLiveStatus = document.getElementById("join-live-status");
   const joinLivePeople = document.getElementById("join-live-people");
   const joinLiveActions = document.getElementById("join-live-actions");
+  const joinPayQr = document.getElementById("join-pay-qr");
+  const joinPayQrNote = document.getElementById("join-pay-qr-note");
+  const joinQrCake = document.getElementById("join-qr-cake");
+  const joinQrVab = document.getElementById("join-qr-vab");
   const joinChatList = document.getElementById("join-chat-list");
   const joinChatEmpty = document.getElementById("join-chat-empty");
   const joinChatForm = document.getElementById("join-chat-form");
@@ -1158,6 +1166,101 @@
     }
   }
 
+  /* QR VietQR nhận tiền GDTG — hai tài khoản cố định, chọn 1 trong 2 */
+  /* Mã ngân hàng (BIN): Cake by VPBank 546034 · VietABank 970427. Chuẩn EMVCo như vietnam-qr-pay (MIT). */
+
+  const PAY_BANKS = [
+    { key: "cake", label: "Cake", bin: "546034", account: "0798592173" },
+    { key: "vab", label: "VietABank", bin: "970427", account: "01510729" }
+  ];
+
+  function vietqrField(id, value) {
+    const text = String(value);
+    return `${id}${String(text.length).padStart(2, "0")}${text}`;
+  }
+
+  function crc16Ccitt(text) {
+    let crc = 0xffff;
+    for (let i = 0; i < text.length; i += 1) {
+      crc ^= text.charCodeAt(i) << 8;
+      for (let b = 0; b < 8; b += 1) crc = crc & 0x8000 ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff;
+    }
+    return crc.toString(16).toUpperCase().padStart(4, "0");
+  }
+
+  function buildVietQr(bank, amount, purpose) {
+    // Field 38 (VietQR): 00=A000000727 (GUID), 01={00:BIN, 01:số tài khoản}, 02=QRIBFTTA
+    // (cấu trúc EMVCo — đã đối chiếu từng ký tự với thư viện vietnam-qr-pay).
+    const consumer =
+      vietqrField("00", String(bank.bin).padStart(6, "0")) +
+      vietqrField("01", bank.account);
+    const merchant =
+      vietqrField("00", "A000000727") +
+      vietqrField("01", consumer) +
+      vietqrField("02", "QRIBFTTA");
+    let payload =
+      vietqrField("00", "01") +
+      vietqrField("01", amount > 0 ? "12" : "11") +
+      vietqrField("38", merchant) +
+      vietqrField("53", "704");
+    if (amount > 0) payload += vietqrField("54", String(Math.round(amount)));
+    payload += vietqrField("58", "VN");
+    const cleanPurpose = String(purpose || "").toUpperCase().replace(/[^A-Z0-9 ]/g, " ").replace(/\s+/g, " ").trim().slice(0, 25);
+    if (cleanPurpose) payload += vietqrField("62", vietqrField("08", cleanPurpose));
+    payload += "6304";
+    return payload + crc16Ccitt(payload);
+  }
+
+  const payQrCache = new Map();
+
+  function drawQrInto(el, payload) {
+    if (!el) return false;
+    if (el.dataset.payload === payload && el.firstChild) return true;
+    if (typeof qrcode === "undefined") return false;
+    try {
+      const qr = qrcode(0, "M");
+      qr.addData(payload, "Byte");
+      qr.make();
+      el.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 4, scalable: true });
+      el.dataset.payload = payload;
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function renderPayQr() {
+    const show = Boolean(
+      hasLiveRoom() && myRole === "buyer" && currentRoom.status === "awaiting_payment"
+    );
+    [createPayQr, joinPayQr].forEach((box) => {
+      if (box) box.hidden = !show;
+    });
+    if (!show) return;
+
+    const amount = Number(currentRoom.total) || 0;
+    const purpose = currentRoom.code;
+    const cacheKey = `${currentRoom.code}:${amount}`;
+    let payloads = payQrCache.get(cacheKey);
+    if (!payloads) {
+      payloads = {};
+      for (const bank of PAY_BANKS) payloads[bank.key] = buildVietQr(bank, amount, purpose);
+      payQrCache.set(cacheKey, payloads);
+    }
+
+    const okCake = drawQrInto(createQrCake, payloads.cake) && drawQrInto(joinQrCake, payloads.cake);
+    const okVab = drawQrInto(createQrVab, payloads.vab) && drawQrInto(joinQrVab, payloads.vab);
+    const note = `Số tiền ${formatVnd(amount)} · nội dung “${purpose}”. Quét bằng app ngân hàng bất kỳ, chuyển xong bấm “Tôi đã thanh toán VietQR”.`;
+    [createPayQrNote, joinPayQrNote].forEach((el) => {
+      if (el) el.textContent = note;
+    });
+    if (!okCake && !okVab) {
+      [createPayQrNote, joinPayQrNote].forEach((el) => {
+        if (el) el.textContent = `Không vẽ được QR trên trình duyệt này. Hãy chuyển khoản thủ công ${formatVnd(amount)} tới Cake 0798592173 hoặc VietABank 01510729, nội dung “${purpose}”.`;
+      });
+    }
+  }
+
   function renderLiveAll() {
     const live = hasLiveRoom();
     if (createLive) createLive.hidden = !live;
@@ -1191,6 +1294,7 @@
 
     renderActions(createLiveActions, currentRoom);
     renderActions(joinLiveActions, currentRoom);
+    renderPayQr();
     renderChatAll();
     renderEvents(createLiveEvents, currentRoom.events);
     renderEvents(joinLiveEvents, currentRoom.events);

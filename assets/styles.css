@@ -2831,6 +2831,75 @@ html:has(body.menu-open) {
   margin-top: 12px;
 }
 
+.pay-qr {
+  margin-top: 12px;
+  padding: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-inner);
+}
+
+.pay-qr[hidden] {
+  display: none;
+}
+
+.pay-qr-head {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.pay-qr-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.pay-qr-card {
+  margin: 0;
+  text-align: center;
+}
+
+.pay-qr-box {
+  display: grid;
+  place-items: center;
+  min-height: 132px;
+  padding: 8px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+}
+
+.pay-qr-box svg {
+  width: 100%;
+  max-width: 148px;
+  height: auto;
+  display: block;
+}
+
+.pay-qr-card figcaption {
+  margin-top: 7px;
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.pay-qr-note {
+  margin-top: 9px;
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+@media (max-width: 380px) {
+  .pay-qr-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .live-actions:empty {
   display: none;
 }
