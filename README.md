@@ -53,7 +53,6 @@ Giao diện này không chứa mã máy chủ: mọi phòng, tài khoản và ph
 ```
 gdtg/                         # repo giao diện → Cloudflare Pages (root directory = .)
 ├── index.html              # Toàn bộ nội dung, dialog và SVG (trang chủ / phòng / quản trị dùng chung SPA)
-├── _redirects                # Fallback SPA cho /room/* và /admin trên Cloudflare Pages (bị loại khỏi bản Workers bằng .assetsignore)
 ├── worker.js                 # Worker tĩnh: fallback SPA cho /room/* và /admin trên workers.dev
 ├── wrangler.toml             # Cấu hình Worker "gdtg" (Static Assets)
 ├── favicon.svg
