@@ -53,3 +53,11 @@ Giữ nguyên concept, chỉ thêm chiều sâu và trạng thái — không th�
 - **CTA cuối trang:** panel mực tối bo góc 28px, mép chấm đục lỗ như biên lai xé, nút trắng nổi trên nền tối.
 - **Header:** nền giấy mờ nhẹ (`color-mix` + blur 14px) để chữ không trôi khi cuộn — không phải glassmorphism trang trí.
 - **Dark mode:** tự động theo `prefers-color-scheme` bằng cách đổi toàn bộ token ở cuối `styles.css` (mực giấy ấm tối `#171410`, dấu mộc xanh sáng hơn để đạt tương phản); QR vẫn nền trắng để quét được. Mọi id/class hook của `app.js` giữ nguyên.
+
+## Enterprise pass (hướng doanh nghiệp / premium)
+
+Theo yêu cầu mới nhất, giao diện chuyển từ tông "giấy biên lai ấm" sang **doanh nghiệp — navy/slate + xanh dương**, giữ lại khung layout và mọi hook của `app.js`:
+
+- **Palette (thay bảng trên):** nền slate nhạt `#f5f7fb`, mực `#0f172a`, nhấn xanh dương `#1d4ed8` (gradient `#2563eb → #1e3a8a`); xanh lá chỉ còn vai trò "thành công", vàng/đỏ giữ vai trò cảnh báo. Dark mode: nền navy sâu `#0b1120`, nhấn xanh sáng `#93c5fd` để đạt tương phản.
+- **Glass không lag:** `backdrop-filter` thật chỉ ở header sticky (~66px). Quick-card, chip, nút CTA dùng nền bán trong suốt + inset sáng giả kính; blob trang trí dùng `radial-gradient` (không `filter: blur()`); dialog bỏ blur backdrop. Chuyển động chỉ `transform/opacity`.
+- **Chi tiết doanh nghiệp:** lưới kẻ mờ ở hero thay lưới chấm; dấu stamp thành badge pill; bỏ icon kéo cắt; footer navy đậm; CTA panel navy có vệt sáng quét khi hover nút; heading có gạch nhấn gradient 46px; logo nền gradient xanh dương (đồng bộ favicon `#1d4ed8` sẵn có).

@@ -36,7 +36,7 @@ Máy chủ WebSocket + đăng nhập nằm ở repo [anuragaming/gdtg-ws](https:
 - Đăng nhập là tuỳ chọn qua nút **Đăng nhập** trên header (mật khẩu băm PBKDF2, phiên 30 ngày); đăng ký/quên mật khẩu cần OTP 6 số gửi tới Gmail. Phòng tạo/vào khi đã đăng nhập tự lưu vào mục **Phòng của tôi** để quay lại từ thiết bị khác. Trang **quản trị** (`/admin`) đăng nhập riêng bằng OTP Gmail của `ADMIN_EMAILS` (phiên 8 giờ): đối soát thanh toán, tất toán, hoàn tiền, chia tiền khiếu nại, đều ghi vào biên bản.
 - Google/Facebook và xác minh Turnstile (không phải robot) tự bật khi cấu hình khoá ở Worker — xem README repo `gdtg-ws`.
 - Dải CTA là panel nền mực bo góc có mép đục lỗ kiểu biên lai, footer 4 cột, dialog thông tin pháp lý, menu di động, nút sao chép mã, focus ring, hỗ trợ `prefers-reduced-motion`.
-- Giao diện có **chế độ tối tự động** theo cài đặt hệ điều hành, dấu stamp trên thẻ tạo phòng, card quy trình có số bước và mũi tên nối; mọi thứ vẫn bám concept “biên lai giữ tiền có đóng dấu” trong [DESIGN.md](DESIGN.md).
+- Giao diện theo hướng **doanh nghiệp (navy/slate + xanh dương)**: header kính mờ (chỉ lớp này dùng `backdrop-filter` thật để không lag khi cuộn), card kính bán trong suốt, CTA/footer navy đậm, và **chế độ tối tự động** theo cài đặt hệ điều hành — chi tiết hiệu năng trong [DESIGN.md](DESIGN.md).
 - Không có fade-in khi cuộn và không có thanh tiến trình đọc trang; chuyển động chỉ ở trạng thái thật (ví dụ chấm kết nối khi đang kết nối) và tắt hoàn toàn ở chế độ `prefers-reduced-motion`.
 - Responsive từ 320px đến desktop; font tự host (không gọi Google Fonts lúc chạy).
 
