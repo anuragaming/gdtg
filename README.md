@@ -19,9 +19,9 @@ Trang sẽ nối tới WebSocket trong thẻ meta (`wss://gdtg-ws.nhatanhngo627.
 
 ## Phần máy chủ (repo riêng `gdtg-ws`)
 
-Máy chủ WebSocket + đăng nhập nằm ở repo [anuragaming/gdtg-ws](https://github.com/anuragaming/gdtg-ws): Worker Cloudflare (`worker.js`, Durable Object lưu bền phòng/tài khoản) và bản Node cục bộ (`server.js`). Cách test hai cửa sổ: mở trang này ở cửa sổ A → **Tạo phòng** → **Sao chép link mời**; cửa sổ B mở link mời → tự nhận vai còn thiếu. Luồng thao tác: chat trong phòng (tối đa 300 ký tự/tin), người mua bấm “Tôi đã thanh toán VietQR” → người bán “Đánh dấu đã bàn giao” → người mua “Xác nhận hoàn tất — tất toán”; tranh chấp/huỷ phòng trước thanh toán cũng có. Rời phòng trước thanh toán nhường lại vai; sau thanh toán chỉ ngắt kết nối.
+Máy chủ WebSocket + đăng nhập nằm ở repo [anuragaming/gdtg-ws](https://github.com/anuragaming/gdtg-ws): Worker Cloudflare (`worker.js`, Durable Object lưu bền phòng/tài khoản) và bản Node cục bộ (`server.js`), dùng chung nghiệp vụ trong `core.mjs`. Cách test hai cửa sổ: mở trang này ở cửa sổ A → chọn vai trò → **Tạo phòng** → **Sao chép link mời**; cửa sổ B mở link mời → tự nhận vai còn thiếu. Luồng thao tác: đủ hai người → người bán nhập số tiền → người mua xác nhận (hoặc yêu cầu chỉnh lại) → thanh toán VietQR (2 ngân hàng: Cake và VietABank) → người bán bàn giao (chữ + ảnh) → người mua xác nhận hoặc mở khiếu nại. Tuỳ chọn “giam account có thời hạn” được hai bên xác nhận trước khi thanh toán. Không có hẹn giờ tự hoàn/tất toán: admin xử lý thủ công mọi khoản tiền. Phòng chỉ bị xoá khi cả hai bên bấm **Rời phòng**; tải lại trang hoặc đóng tab không làm mất phòng.
 
-Đăng nhập email/mật khẩu, quay lại phòng bằng tài khoản, Google/Facebook và Turnstile được cấu hình ở Worker trong repo `gdtg-ws` (xem README của repo đó) — repo giao diện này chỉ chứa phần hiển thị và gọi API của Worker.
+Đăng nhập là tuỳ chọn (khách vẫn dùng phòng được). Đăng ký và quên mật khẩu dùng OTP 6 số gửi tới Gmail; trang `/admin` chỉ đăng nhập bằng OTP của email trong `ADMIN_EMAILS`. Google/Facebook và Turnstile được cấu hình ở Worker trong repo `gdtg-ws` (xem README của repo đó) — repo giao diện này chỉ chứa phần hiển thị và gọi API của Worker.
 
 ## Giao diện đã có
 
@@ -30,10 +30,11 @@ Máy chủ WebSocket + đăng nhập nằm ở repo [anuragaming/gdtg-ws](https:
 - Quy trình 4 bước: tạo phòng & gửi mã, thanh toán VietQR, bàn giao & kiểm tra, tất toán.
 - Biểu phí dịch vụ và máy tính phí theo giá trị giao dịch (dưới 20.000đ miễn phí; 3.000đ / 5.000đ / 10.000đ / 1%).
 - 5 cam kết: giữ tiền an toàn, xử lý tranh chấp, biên bản đầy đủ, cập nhật tức thời, xác nhận hai chiều.
-- Dialog **Tạo phòng**: chọn vai trò, nhập giá trị, tính phí trực tiếp và sinh mã phòng 8 ký tự.
+- Panel tạo phòng ngay ở hero: chọn vai trò (chưa chọn không tạo được), mô tả tuỳ chọn, sinh mã phòng 8 ký tự; ô nhập mã để vào phòng đã có.
 - Dialog **Vào phòng**: nhập mã 8 ký tự để vào phòng.
-- Phòng trực tiếp qua WebSocket (Worker ở repo `gdtg-ws`): hai bên thấy trạng thái, kết nối, khung chat trực tiếp và nhật ký phòng cập nhật tức thời; nút sao chép link mời (`?room=MÃ_PHÒNG`), nút thao tác theo vai trò (thanh toán, bàn giao, xác nhận, tranh chấp, huỷ); tự kết nối lại khi máy chủ quay lại và khôi phục phòng sau khi tải lại trang trong cùng thẻ. Nếu cùng phiên được mở ở nơi khác, thẻ cũ dừng kết nối và báo rõ thay vì giành lại phiên. Khi không kết nối được máy chủ, giao diện tự chuyển sang chế độ xem trước.
-- Đăng nhập bằng email/mật khẩu qua nút **Đăng nhập** trên header (xử lý ở Worker repo `gdtg-ws`, mật khẩu băm PBKDF2, phiên 30 ngày). Phòng tạo/vào khi đã đăng nhập tự lưu vào mục **Phòng của tôi** để quay lại phòng từ trình duyệt/thiết bị khác. Google/Facebook và xác minh Turnstile (không phải robot) tự bật khi cấu hình khoá ở Worker — xem README repo `gdtg-ws`.
+- Phòng trực tiếp qua WebSocket (view `/room/:code`, Worker ở repo `gdtg-ws`): hai tab **Giao dịch** và **Trò chuyện**; người bán nhập số tiền, người mua xác nhận/khiếu nại số tiền; QR VietQR 2 ngân hàng với nút sao chép; bàn giao và bằng chứng bằng ảnh (tự nén tối đa ~1600px / 180KB); “giam account có thời hạn” (7–365 ngày, phí `ceil(ngày/7) × 3.000đ` trừ người bán, GDTG chỉ giữ tiền); khiếu nại, gửi bằng chứng, đề nghị huỷ, hoàn tiền & rút, nhập thông tin ngân hàng nhận tiền; biên bản tải `.txt`/`.json` kèm SHA-256. Tải lại trang không rời phòng; về trang chủ vẫn giữ thanh phòng đang mở; chỉ nút **Rời phòng** mới rời thật. Nếu cùng phiên mở ở nơi khác, thẻ cũ dừng kết nối và báo rõ.
+- Đăng nhập là tuỳ chọn qua nút **Đăng nhập** trên header (mật khẩu băm PBKDF2, phiên 30 ngày); đăng ký/quên mật khẩu cần OTP 6 số gửi tới Gmail. Phòng tạo/vào khi đã đăng nhập tự lưu vào mục **Phòng của tôi** để quay lại từ thiết bị khác. Trang **quản trị** (`/admin`) đăng nhập riêng bằng OTP Gmail của `ADMIN_EMAILS` (phiên 8 giờ): đối soát thanh toán, tất toán, hoàn tiền, chia tiền khiếu nại, đều ghi vào biên bản.
+- Google/Facebook và xác minh Turnstile (không phải robot) tự bật khi cấu hình khoá ở Worker — xem README repo `gdtg-ws`.
 - Dải CTA navy, footer 4 cột, dialog thông tin pháp lý, menu di động, nút sao chép mã, focus ring, hỗ trợ `prefers-reduced-motion`.
 - Hiệu ứng chuyển động nhẹ chỉ dùng `transform`/`opacity`: nội dung hiện dần khi cuộn tới, thanh tiến trình đọc trang, số tiền hero chạy một lần, thẻ phòng nghiêng rất nhẹ theo chuột trên desktop; pulse trạng thái tự tạm dừng khi thẻ ra khỏi màn hình và toàn bộ hiệu ứng tự tắt ở chế độ `prefers-reduced-motion`.
 - Responsive từ 320px đến desktop; font tự host (không gọi Google Fonts lúc chạy).
@@ -41,7 +42,7 @@ Máy chủ WebSocket + đăng nhập nằm ở repo [anuragaming/gdtg-ws](https:
 ## Lưu ý
 
 - Thẻ phòng ở hero và các số liệu mẫu (`KQ4M2X7D`, `Minh Anh`, `Hoàng Nam`, `2.500.000đ`…) là dữ liệu minh hoạ.
-- Nút “Tôi đã thanh toán VietQR” chỉ mô phỏng bước xác nhận thanh toán — chưa nối cổng thanh toán hay tài khoản ngân hàng thật.
+- Chế độ mặc định là **demo**: người mua bấm “Xác nhận đã chuyển khoản (demo)” để mô phỏng giữ tiền. Đặt `PAYMENT_MODE=real` ở Worker thì người mua báo đã chuyển khoản và quản trị viên đối soát thủ công mới xác nhận giữ tiền. Mọi khoản tất toán/hoàn tiền đều do admin chuyển thủ công rồi xác nhận trên trang quản trị.
 - Máy chủ Worker lưu phòng bền trong Durable Object; bản xem trước cục bộ không lưu gì.
 - Các mục Pháp lý đang để nội dung chờ hoàn thiện.
 
@@ -51,7 +52,8 @@ Giao diện này không chứa mã máy chủ: mọi phòng, tài khoản và ph
 
 ```
 gdtg/                         # repo giao diện → Cloudflare Pages (root directory = .)
-├── index.html              # Toàn bộ nội dung, dialog và SVG
+├── index.html              # Toàn bộ nội dung, dialog và SVG (trang chủ / phòng / quản trị dùng chung SPA)
+├── _redirects                # Fallback SPA cho /room/* và /admin trên Cloudflare Pages
 ├── favicon.svg
 └── assets/
     ├── styles.css          # Token, layout, component, responsive
