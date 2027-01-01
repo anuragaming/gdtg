@@ -1,6 +1,6 @@
 # GDTG — Giao diện web giao dịch trung gian (Cloudflare Pages)
 
-Đây là repo **giao diện**: toàn bộ file tĩnh của landing page GDTG nằm ngay ở gốc repo để đưa thẳng lên **Cloudflare Pages** bằng cách nối repo này vào Pages (build tự chạy mỗi lần push, không cần build command). Phần máy chủ WebSocket nằm ở repo riêng: [anuragaming/gdtg-ws](https://github.com/anuragaming/gdtg-ws) (Cloudflare Worker + Durable Object, hoặc Node cục bộ). Hai repo giao tiếp qua giao thức JSON/WebSocket hiện tại; trang này nối tới Worker qua thẻ meta `gdtg-ws-url` trong `index.html`.
+Đây là repo **giao diện**: toàn bộ file tĩnh của landing page GDTG nằm ngay ở gốc repo. Domain chính **https://gdtg.nhatanhngo627.workers.dev/** chạy bằng Workers Static Assets (`npx wrangler deploy` hoặc Workers Builds tự chạy mỗi lần push); bản trên **Cloudflare Pages** (`gdtg.pages.dev`) dùng `_redirects` cho fallback SPA. Phần máy chủ WebSocket nằm ở repo riêng: [anuragaming/gdtg-ws](https://github.com/anuragaming/gdtg-ws) (Cloudflare Worker + Durable Object, hoặc Node cục bộ). Hai repo giao tiếp qua giao thức JSON/WebSocket hiện tại; trang này nối tới Worker qua thẻ meta `gdtg-ws-url` trong `index.html`.
 
 Giao diện lấy cảm hứng cấu trúc từ [lowpay.vn](https://lowpay.vn) nhưng được thiết kế lại theo hướng doanh nghiệp: nền trung tính, màu nhấn xanh dương – navy, kiểu chữ sans-serif và bố cục lưới rõ ràng.
 
@@ -53,7 +53,9 @@ Giao diện này không chứa mã máy chủ: mọi phòng, tài khoản và ph
 ```
 gdtg/                         # repo giao diện → Cloudflare Pages (root directory = .)
 ├── index.html              # Toàn bộ nội dung, dialog và SVG (trang chủ / phòng / quản trị dùng chung SPA)
-├── _redirects                # Fallback SPA cho /room/* và /admin trên Cloudflare Pages
+├── _redirects                # Fallback SPA cho /room/* và /admin trên Cloudflare Pages (bị loại khỏi bản Workers bằng .assetsignore)
+├── worker.js                 # Worker tĩnh: fallback SPA cho /room/* và /admin trên workers.dev
+├── wrangler.toml             # Cấu hình Worker "gdtg" (Static Assets)
 ├── favicon.svg
 └── assets/
     ├── styles.css          # Token, layout, component, responsive

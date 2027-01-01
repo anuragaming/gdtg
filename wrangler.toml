@@ -1,0 +1,16 @@
+# GDTG — giao diện tĩnh trên domain chính gdtg.nhatanhngo627.workers.dev
+# (Workers Static Assets + worker.js mỏng làm fallback SPA).
+# Deploy: npx wrangler deploy — Workers Builds của project "gdtg" tự chạy lệnh này mỗi lần push.
+# File _redirects (cú pháp Pages) bị loại khỏi bản upload bằng .assetsignore:
+# Workers Static Assets không chấp nhận rewrite 200 về /index.html trong _redirects.
+name = "gdtg"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+[assets]
+directory = "."
+binding = "ASSETS"
+run_worker_first = true
+
+[observability]
+enabled = true
