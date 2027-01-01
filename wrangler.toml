@@ -14,3 +14,7 @@ run_worker_first = true
 
 [observability]
 enabled = true
+
+# Block rỗng để lệnh `npx wrangler preview` (Workers Previews) không báo thiếu config.
+# Deploy production vẫn dùng `npx wrangler deploy`.
+[previews]
