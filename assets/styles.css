@@ -357,29 +357,35 @@ input:disabled, select:disabled, textarea:disabled { background: var(--surface-2
 .hero-lead { max-width: 590px; margin: 14px auto 0; color: var(--ink-2); font-size: 15px; line-height: 1.58; text-wrap: balance; }
 
 .quick-card {
-  width: min(640px, 100%); margin: 24px auto 0; padding: 18px;
-  background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
-  box-shadow: 0 14px 34px -32px rgba(18, 19, 22, 0.42); text-align: left;
+  width: min(640px, 100%); margin: 24px auto 0; padding: 8px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 22px;
+  box-shadow: 0 18px 45px -34px rgba(18, 19, 22, 0.28); text-align: left;
 }
-.quick-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.quick-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 4px 10px 8px; }
 .quick-kicker { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 3px; }
 .quick-head h2 { font-size: 18px; font-weight: 600; letter-spacing: -0.025em; line-height: 1.28; }
+.quick-tabs { display: inline-flex; height: 40px; align-items: center; gap: 2px; padding: 4px; border-radius: 999px; background: var(--surface-2); }
+.quick-tabs button { height: 32px; border: 0; border-radius: 999px; background: transparent; padding: 0 14px; color: var(--ink-3); font-size: 12.5px; font-weight: 600; }
+.quick-tabs button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-xs); }
+.quick-create-panel, .quick-join-panel { border-radius: 16px; background: var(--surface-2); padding: 16px; }
+.quick-join-panel { min-height: 72px; display: flex; flex-direction: column; justify-content: center; }
 .role-picker { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .role-option {
-  position: relative; display: flex; align-items: center; gap: 10px; min-height: 68px; padding: 11px;
-  border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface);
+  position: relative; display: flex; align-items: center; gap: 10px; min-height: 72px; padding: 12px;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--surface);
   text-align: left; transition: border-color 0.16s, background 0.16s, box-shadow 0.16s;
 }
 .role-option:hover { border-color: #aaa; background: var(--surface-2); }
 .role-option[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
-.role-avatar { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--surface-3); font-weight: 600; font-size: 13px; flex: none; }
-.role-option[aria-pressed="true"] .role-avatar { background: var(--accent); color: #fff; }
+.role-avatar { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); color: var(--ink-2); flex: none; }
+.role-avatar .icon { width: 16px; height: 16px; }
+.role-option[aria-pressed="true"] .role-avatar { background: var(--dark); color: #fff; }
 .role-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .role-title { font-size: 14px; font-weight: 600; }
 .role-desc { font-size: 11.5px; color: var(--ink-3); line-height: 1.38; }
-.role-check { margin-left: auto; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--line-strong); display: grid; place-items: center; color: transparent; flex: none; transition: all 0.16s; }
-.role-check .icon { width: 12px; height: 12px; stroke-width: 2.6; }
-.role-option[aria-pressed="true"] .role-check { background: var(--accent); border-color: var(--accent); color: #fff; }
+.role-check { position: absolute; right: 10px; top: 10px; width: 16px; height: 16px; border: 1.5px solid var(--line-strong); border-radius: 50%; display: grid; place-items: center; color: transparent; flex: none; transition: all 0.16s; }
+.role-check .icon { width: 9px; height: 9px; stroke-width: 2.8; }
+.role-option[aria-pressed="true"] .role-check { background: var(--dark); border-color: var(--dark); color: #fff; }
 .quick-desc { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
 .quick-desc label { font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
 .quick-desc input { min-height: 46px; }
@@ -935,13 +941,16 @@ input:disabled, select:disabled, textarea:disabled { background: var(--surface-2
   .eyebrow { min-height: 30px; margin-bottom: 12px; font-size: 11px; }
   .hero h1 { max-width: 390px; font-size: 42px; line-height: 1.02; letter-spacing: -0.045em; }
   .hero-lead { max-width: 390px; margin: 14px 0 0; font-size: 14px; line-height: 1.55; text-wrap: pretty; }
-  .quick-card { width: 100%; margin-top: 22px; padding: 14px; border-radius: 18px; }
-  .quick-head { align-items: flex-start; margin-bottom: 10px; }
-  .quick-head h2 { max-width: 230px; font-size: 16px; }
+  .quick-card { width: 100%; margin-top: 22px; padding: 6px; border-radius: 18px; }
+  .quick-head { align-items: center; min-height: 46px; margin-bottom: 2px; padding: 2px 6px 6px; }
+  .quick-head h2 { max-width: 170px; font-size: 16px; }
+  .quick-tabs { height: 36px; }
+  .quick-tabs button { height: 28px; padding: 0 10px; font-size: 11.5px; }
+  .quick-create-panel, .quick-join-panel { border-radius: 14px; padding: 12px; }
   .quick-head .pill { max-width: 112px; white-space: normal; text-align: center; font-size: 10.5px; }
   .role-picker { grid-template-columns: 1fr 1fr; gap: 8px; }
   .role-option { min-height: 78px; align-items: flex-start; padding: 10px; border-radius: 12px; }
-  .role-avatar { width: 32px; height: 32px; border-radius: 8px; }
+  .role-avatar { width: 32px; height: 32px; border-radius: 50%; }
   .role-title { font-size: 12.5px; }
   .role-desc { font-size: 10.5px; line-height: 1.32; }
   .role-check { position: absolute; right: 8px; top: 8px; width: 16px; height: 16px; }
@@ -952,6 +961,7 @@ input:disabled, select:disabled, textarea:disabled { background: var(--surface-2
   .quick-hint { font-size: 11px; }
   .quick-divider { margin: 14px 0 10px; }
   .quick-join { display: grid; grid-template-columns: 1fr 106px; flex-direction: row; }
+  .quick-join-panel { min-height: 64px; }
   .quick-join .code-input { min-width: 0; }
   .trust-list { grid-template-columns: 1fr 1fr; padding: 10px 0; gap: 8px 10px; }
   .trust-item { min-height: 34px; font-size: 10.5px; line-height: 1.25; }

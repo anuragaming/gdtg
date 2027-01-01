@@ -1519,6 +1519,14 @@
   }
 
   function initLanding() {
+    $$('[data-quick-tab]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const tab = button.dataset.quickTab === 'join' ? 'join' : 'create';
+        $$('[data-quick-tab]').forEach((item) => item.setAttribute('aria-selected', String(item.dataset.quickTab === tab)));
+        $$('[data-quick-panel]').forEach((panel) => { panel.hidden = panel.dataset.quickPanel !== tab; });
+        if (tab === 'join') window.setTimeout(() => { try { $('#home-join-code')?.focus(); } catch {} }, 30);
+      });
+    });
     $$("[data-role-pick]").forEach((button) => {
       button.addEventListener("click", () => {
         homeRole = button.dataset.rolePick === "seller" ? "seller" : "buyer";
