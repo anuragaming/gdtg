@@ -2741,11 +2741,6 @@
           ${room.amount != null ? `<span class="pill pill-dark">${esc(formatVnd(room.total))}</span>` : ""}
         </div>
       </div>
-      <div class="room-hero-actions">
-        <button class="btn btn-ghost btn-sm" type="button" data-open-transcript>Xem biên bản</button>
-        <span class="spacer"></span>
-        <span class="field-hint">${room.paymentMode === "real" ? "Thanh toán thật · GDTG đối soát thủ công" : "Chế độ demo · không phát sinh tiền thật"}</span>
-      </div>
       ${progressHtml(room)}
     </section>`;
 
@@ -2764,11 +2759,14 @@
       </aside>
     </div>`;
     const chat = chatViewHtml(room, role);
-    const tabs = `<div class="room-tabs" role="tablist" aria-label="Nội dung phòng">
-      <button class="room-tab${roomTab === "transaction" ? " is-active" : ""}" type="button" role="tab" aria-selected="${roomTab === "transaction"}" data-room-tab="transaction">Giao dịch</button>
-      <button class="room-tab${roomTab === "chat" ? " is-active" : ""}" type="button" role="tab" aria-selected="${roomTab === "chat"}" data-room-tab="chat">
-        Trò chuyện <span class="tab-badge" id="tab-badge-chat" ${unreadChat > 0 ? "" : "hidden"}>${unreadChat > 99 ? "99+" : unreadChat}</span>
-      </button>
+    const tabs = `<div class="room-navigation">
+      <div class="room-tabs" role="tablist" aria-label="Nội dung phòng">
+        <button class="room-tab${roomTab === "transaction" ? " is-active" : ""}" type="button" role="tab" aria-selected="${roomTab === "transaction"}" data-room-tab="transaction">Giao dịch</button>
+        <button class="room-tab${roomTab === "chat" ? " is-active" : ""}" type="button" role="tab" aria-selected="${roomTab === "chat"}" data-room-tab="chat">
+          Trò chuyện <span class="tab-badge" id="tab-badge-chat" ${unreadChat > 0 ? "" : "hidden"}>${unreadChat > 99 ? "99+" : unreadChat}</span>
+        </button>
+      </div>
+      <button class="room-tab room-tab-transcript" type="button" data-open-transcript>Biên bản</button>
     </div>`;
     app.innerHTML = `${tabs}${hero}
       <div id="room-tab-transaction" ${roomTab === "transaction" ? "" : "hidden"}>${transaction}</div>
