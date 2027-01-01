@@ -42,3 +42,14 @@ Không số liệu bịa, không testimonial. Thứ "một phút kiểm chứng 
 ## Bất biến giữ nguyên
 
 Mọi id/class mà `app.js` hook vào (`#tao-phong`, `#home-create-btn`, `[data-quick-tab]`, `[data-role-pick]`, `.site-header.is-scrolled`, room/admin views, dialogs...), WebSocket, OTP, admin, demo/real mode, reduced-motion, focus-visible đều được giữ.
+
+## Polish pass (sau redesign)
+
+Giữ nguyên concept, chỉ thêm chiều sâu và trạng thái — không thêm số liệu, testimonial hay fade-in khi cuộn:
+
+- **Token:** shadow phân lớp (`--shadow-sm/card/raised/pop`), `--accent-grad` cho nút chính/bong bóng chat của tôi/tab phòng đang mở; `--radius-lg/xl` lớn hơn một nấc.
+- **Nền giấy:** hào quang xanh rêu + vàng ấm rất mờ quanh trang, lưới chấm mờ ở hero; vẫn là nền giấy `#faf8f3`.
+- **Chi tiết biên lai:** dấu stamp «Giữ tiền — GDTG · Trung gian» xoay nhẹ trên góc thẻ tạo phòng, kéo cắt ✂ trên đường xé, số bước 01–04 mờ làm nền + mũi tên nối 4 bước, số thứ tự 01… cho mục «Vì sao», chip tích xanh ở dải thông tin, hàng phí đầu (miễn phí) tô xanh.
+- **CTA cuối trang:** panel mực tối bo góc 28px, mép chấm đục lỗ như biên lai xé, nút trắng nổi trên nền tối.
+- **Header:** nền giấy mờ nhẹ (`color-mix` + blur 14px) để chữ không trôi khi cuộn — không phải glassmorphism trang trí.
+- **Dark mode:** tự động theo `prefers-color-scheme` bằng cách đổi toàn bộ token ở cuối `styles.css` (mực giấy ấm tối `#171410`, dấu mộc xanh sáng hơn để đạt tương phản); QR vẫn nền trắng để quét được. Mọi id/class hook của `app.js` giữ nguyên.
