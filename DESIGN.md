@@ -1,63 +1,46 @@
-# GDTG — Hướng thiết kế sau redesign
+# GDTG — Hướng thiết kế
 
-## Concept sentence
+Giao diện được xây dựng theo bộ nguyên tắc từ các skill thiết kế trên GitHub:
+- **heydamir/unslop** (Damir Sokolovsky, CC BY 4.0): giữ chrome yên tĩnh, bỏ gradient/glow/blob/icon-in-box, lưới khoảng cách 4px, một chi tiết đặc trưng từ chính sản phẩm.
+- **felipebasurto/unslop-ui**: bỏ eyebrow pill, chấm tròn trang trí, mũi tên trên nút/link, nhãn lặp lại heading, ALL-CAPS theo dõi chữ, fade-in khi cuộn và dải viền dày một cạnh.
+- **anthropics/frontend-design**: chốt hệ token và bố cục trước khi viết CSS, tránh màu nhấn 1 từ trong headline và thẻ SaaS giống nhau.
+- **ui-ux-pro-max (Minimalism & Swiss / Banking & Legal)**: bảng màu trung tính lạnh (`#f7f8fa`, `#ffffff`, `#101828`) + xanh hải quân `#1e3a8a`.
 
-GDTG là **biên lai giữ tiền có đóng dấu**: toàn bộ giao diện được dựng từ chính đồ nội thất của sản phẩm — tờ biên lai, mã phòng 8 ký tự, dòng kẻ chấm của sổ đối soát, dấu xác nhận — chứ không phải một dashboard SaaS được choàng thêm lớp "escrow".
+## Palette
 
-Lý do chọn ý tưởng thứ ba (không phải ý đầu tiên "trust + fintech blue"): sản phẩm thật sự ràng buộc bằng giấy tờ (biên bản giao dịch, mã SHA-256, nhật ký phòng). Đó là thứ skeptical user kiểm tra được trong một phút, và cũng là thứ không sản phẩm escrow nào khác ở VN làm nổi bật.
+| Token | Light | Dark | Vai trò |
+|---|---|---|---|
+| `--bg` | `#f7f8fa` | `#0c111d` | Nền trang |
+| `--bg-alt` / `--surface` | `#ffffff` | `#101828` / `#111827` | Bề mặt chính, header, bảng |
+| `--surface-2` | `#f2f4f7` | `#172033` | Hộp tính phí, track tab, nền phụ |
+| `--ink` | `#101828` | `#f2f4f7` | Chữ chính |
+| `--ink-2` | `#475467` | `#cbd5e1` | Nội dung phụ |
+| `--ink-3` | `#667085` | `#94a3b8` | Nhãn phụ, chú thích |
+| `--primary-bg` | `#101828` | `#f2f4f7` | Nút hành động chính (tương phản cao, không gradient) |
+| `--accent` | `#1e3a8a` | `#93c5fd` | Focus ring, vai trò đang chọn, logo (nền sáng) |
 
-## Từ chối category default
+Màu ngữ nghĩa (`--positive`, `--warning`, `--danger`) chỉ dùng cho trạng thái thật. Mã VietQR luôn giữ nền trắng `#ffffff` để quét ổn định cả ở Dark mode.
 
-Escrow/fintech mặc định là: nền navy/indigo + vàng marigold, hoặc nền trắng + xanh dương ngân hàng, headline có một từ gradient, trust strip logo, 3 card tính năng icon. GDTG redesign từ chối tất cả những thứ đó.
+## Bố cục
 
-## Palette (có lý do)
+- **Hero 2 cột bất đối xứng:** bên trái là thông điệp chính và 3 thông số kiểm chứng được (biểu phí, hạn mức, quy tắc 24h); bên phải là thẻ tạo/vào phòng trực tiếp.
+- **Dải thông tin:** 4 ô chữ thuần ngăn cách bằng đường kẻ `1px` (không icon lặp).
+- **Quy trình 4 bước:** 4 cột Swiss kẻ trên bằng hairline, đánh số `01`–`04` theo đúng trình tự thật.
+- **Biểu phí & Giam account:** 2 cột văn bản + bảng/máy tính phí phẳng (khớp công thức `ceil(số ngày / 7) × 3.000đ`).
+- **Cam kết vận hành:** hàng đối chiếu trái/phải ngăn bằng đường kẻ ngang (bỏ lưới 5 card icon SaaS).
+- **Chi tiết đặc trưng:** dòng sổ đối soát nét đứt (`.ledger` / `.mini-ledger`) với chữ số `tabular-nums` (`JetBrains Mono`).
+- **CTA:** dải ngang màu tối (`--invert-bg`) không glow/blob, một nút chính sáng và một nút phụ viền mảnh.
+- **Footer:** nền sáng, 4 cột gọn, sentence case.
 
-| Token | Giá trị | Vì sao |
-|---|---|---|
-| `--bg` | `#faf8f3` giấy biên lai | Nền "giấy" ấm; không phải off-white + rust vì điểm nhấn là mực và con dấu, không phải rust |
-| `--ink` | `#221f1a` mực | Mực đen ấm thay vì #14161a xanh xám; số và chữ đều dùng chung một mực |
-| `--accent` | `#0f5c46` dấu mộc xanh | Màu "đã xác nhận/đóng dấu" — dùng cho trạng thái hợp lệ và focus; không trùng màu danger |
-| `--warning` / `--danger` | be / đỏ gạch giữ nguyên vai trò | Chỉ mang nghĩa trạng thái, không trang trí |
-| `--font-sans` | Be Vietnam Pro (giữ) | Không phải Inter/default; subset vi+latin tự host, đúng dấu tiếng Việt |
-| `--font-mono` | JetBrains Mono (giữ, chỉ cho mã/số thật) | Mã phòng, SHA-256, số tiền — nơi tabular figures là chức năng |
+## Đã loại bỏ
 
-## First-screen evidence
-
-Không số liệu bịa, không testimonial. Thứ "một phút kiểm chứng được" trên trang: biểu phí thật (dưới 20.000đ miễn phí), công thức phí giam account, cam kết "không tự động hoàn/tất toán", và chế độ demo xác nhận một chạm (người dùng thử tạo phòng ngay trên hero).
-
-## Signature element (một điểm táo bạo, không phải nhiều)
-
-**Đường xé răng cưa của biên lai** (perforation) + dòng kẻ chấm leader trong mọi bảng số tiền. Hai thứ này lặp lại nhất quán ở hero, biểu phí, CTA. Mọi nơi khác giữ im lặng.
-
-## Đã xóa (name it)
-
-- Backdrop-filter blur trên header (glassmorphism trang trí) → nền giấy đặc.
-- `.scroll-progress` bar (decoration, không ai đọc).
-- `[data-reveal]` fade-in-on-scroll (template motion; không ưu tiên, không che nội dung chờ animation).
-- Eyebrow pill có dấu chấm ở mọi section (hero, room-gate, admin).
-- Trust strip 4 icon → dòng thông số plain-text có kẻ trên/dưới kiểu biên lai.
-- `card-index` mono uppercase; `why-icon` tròn (icon-in-circle lặp lại).
-- Footer middle-dot meta string.
+- Eyebrow pill + chấm tròn trên hero, room gate, admin login/dashboard.
+- Nền radial gradient, lưới kẻ trang trí sau hero, gradient nút/tab/bong bóng chat, bóng màu xanh.
+- Đường viền accent dày (`border-left: 4px`, thanh gradient `::before` trên thẻ, thanh `::after` dưới heading).
+- Icon đóng khung vuông/tròn lặp trên từng card và mũi tên `→` / `←` trang trí.
+- `[data-reveal]` fade-in khi cuộn, `.scroll-progress` và hiệu ứng nhấc card khi hover.
+- ALL-CAPS letter-spaced labels, màu nhấn 1 từ trong H1.
 
 ## Bất biến giữ nguyên
 
-Mọi id/class mà `app.js` hook vào (`#tao-phong`, `#home-create-btn`, `[data-quick-tab]`, `[data-role-pick]`, `.site-header.is-scrolled`, room/admin views, dialogs...), WebSocket, OTP, admin, demo/real mode, reduced-motion, focus-visible đều được giữ.
-
-## Polish pass (sau redesign)
-
-Giữ nguyên concept, chỉ thêm chiều sâu và trạng thái — không thêm số liệu, testimonial hay fade-in khi cuộn:
-
-- **Token:** shadow phân lớp (`--shadow-sm/card/raised/pop`), `--accent-grad` cho nút chính/bong bóng chat của tôi/tab phòng đang mở; `--radius-lg/xl` lớn hơn một nấc.
-- **Nền giấy:** hào quang xanh rêu + vàng ấm rất mờ quanh trang, lưới chấm mờ ở hero; vẫn là nền giấy `#faf8f3`.
-- **Chi tiết biên lai:** dấu stamp «Giữ tiền — GDTG · Trung gian» xoay nhẹ trên góc thẻ tạo phòng, kéo cắt ✂ trên đường xé, số bước 01–04 mờ làm nền + mũi tên nối 4 bước, số thứ tự 01… cho mục «Vì sao», chip tích xanh ở dải thông tin, hàng phí đầu (miễn phí) tô xanh.
-- **CTA cuối trang:** panel mực tối bo góc 28px, mép chấm đục lỗ như biên lai xé, nút trắng nổi trên nền tối.
-- **Header:** nền giấy mờ nhẹ (`color-mix` + blur 14px) để chữ không trôi khi cuộn — không phải glassmorphism trang trí.
-- **Dark mode:** tự động theo `prefers-color-scheme` bằng cách đổi toàn bộ token ở cuối `styles.css` (mực giấy ấm tối `#171410`, dấu mộc xanh sáng hơn để đạt tương phản); QR vẫn nền trắng để quét được. Mọi id/class hook của `app.js` giữ nguyên.
-
-## Enterprise pass (hướng doanh nghiệp / premium)
-
-Theo yêu cầu mới nhất, giao diện chuyển từ tông "giấy biên lai ấm" sang **doanh nghiệp — navy/slate + xanh dương**, giữ lại khung layout và mọi hook của `app.js`:
-
-- **Palette (thay bảng trên):** nền slate nhạt `#f5f7fb`, mực `#0f172a`, nhấn xanh dương `#1d4ed8` (gradient `#2563eb → #1e3a8a`); xanh lá chỉ còn vai trò "thành công", vàng/đỏ giữ vai trò cảnh báo. Dark mode: nền navy sâu `#0b1120`, nhấn xanh sáng `#93c5fd` để đạt tương phản.
-- **Glass không lag:** `backdrop-filter` thật chỉ ở header sticky (~66px). Quick-card, chip, nút CTA dùng nền bán trong suốt + inset sáng giả kính; blob trang trí dùng `radial-gradient` (không `filter: blur()`); dialog bỏ blur backdrop. Chuyển động chỉ `transform/opacity`.
-- **Chi tiết doanh nghiệp:** lưới kẻ mờ ở hero thay lưới chấm; dấu stamp thành badge pill; bỏ icon kéo cắt; footer navy đậm; CTA panel navy có vệt sáng quét khi hover nút; heading có gạch nhấn gradient 46px; logo nền gradient xanh dương (đồng bộ favicon `#1d4ed8` sẵn có).
+Toàn bộ `id`, `class` và `data-*` hook mà `assets/app.js` sử dụng (hero tabs, role picker, calculators, room/chat/admin views, dialogs, auth, OTP, WebSocket, reduced-motion, focus-visible) được giữ nguyên.
