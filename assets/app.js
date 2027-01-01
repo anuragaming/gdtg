@@ -1515,7 +1515,7 @@
     const fee = holdFeeForDays(days);
     if (formula) formula.textContent = `ceil(${days} / 7) × 3.000đ`;
     if (feeEl) feeEl.textContent = formatVnd(fee);
-    if (note) note.textContent = "Ví dụ: 7–14 ngày là 3.000đ; 15–21 ngày là 6.000đ; mỗi tuần tiếp theo cộng 3.000đ. Phí trừ vào tiền người bán nhận và phải nhỏ hơn giá trị giao dịch.";
+    if (note) note.textContent = "Ví dụ: 7 ngày là 3.000đ; 8–14 ngày là 6.000đ; 15–21 ngày là 9.000đ; mỗi 7 ngày tiếp theo cộng 3.000đ. Phí trừ vào tiền người bán nhận và phải nhỏ hơn giá trị giao dịch.";
   }
 
   function initLanding() {
@@ -1630,7 +1630,7 @@
     const legalCopy = {
       terms: {
         title: "Điều khoản sử dụng",
-        body: "GDTG là nền tảng trung gian giúp người mua và người bán thỏa thuận, thanh toán và bàn giao minh bạch. GDTG không phải bên mua hay bên bán và không bảo đảm chống lừa đảo 0%. Người dùng tự chịu trách nhiệm về thông tin, sản phẩm/dịch vụ giao dịch và tuân thủ pháp luật. Ở chế độ demo, thao tác thanh toán chỉ mô phỏng, không phát sinh dòng tiền thật. Ở chế độ thật, quản trị viên đối soát thanh toán, tất toán và hoàn tiền thủ công theo biên bản phòng. Các mốc 24 giờ không tự động hoàn tiền hay tự động tất toán."
+        body: "GDTG là nền tảng trung gian giúp người mua và người bán thỏa thuận, thanh toán và bàn giao minh bạch. GDTG không phải bên mua hay bên bán và không bảo đảm chống lừa đảo 100%. Người dùng tự chịu trách nhiệm về thông tin, sản phẩm/dịch vụ giao dịch và tuân thủ pháp luật. Ở chế độ demo, thao tác thanh toán chỉ mô phỏng, không phát sinh dòng tiền thật. Ở chế độ thật, quản trị viên đối soát thanh toán, tất toán và hoàn tiền thủ công theo biên bản phòng. Các mốc 24 giờ không tự động hoàn tiền hay tự động tất toán."
       },
       privacy: {
         title: "Chính sách bảo mật",

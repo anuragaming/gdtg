@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>GDTG — Giao dịch trung gian an toàn, rõ ràng</title>
   <meta name="description" content="GDTG giữ tiền của người mua cho đến khi người bán bàn giao và người mua xác nhận. Thống nhất số tiền trong phòng, thanh toán VietQR, biên bản có mã kiểm tra SHA-256.">
-  <meta name="theme-color" content="#f7f7f4">
+  <meta name="theme-color" content="#f6f8fc" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b1120" media="(prefers-color-scheme: dark)">
   <!-- Endpoint WebSocket của Cloudflare Worker. Khi chạy server.js cục bộ, server tự đổi thành same-origin. -->
   <meta name="gdtg-ws-url" content="wss://gdtg-ws.nhatanhngo627.workers.dev/ws">
   <meta property="og:type" content="website">
@@ -19,7 +20,7 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="/assets/fonts/be-vietnam-pro-400-vi.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/be-vietnam-pro-600-vi.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/assets/styles.css?v=2">
+  <link rel="stylesheet" href="/assets/styles.css?v=3">
 </head>
 <body>
   <a class="skip-link" href="#main-home">Bỏ qua điều hướng</a>
@@ -31,9 +32,8 @@
       <div class="wrap header-inner">
         <a class="brand" href="/" data-link-home aria-label="GDTG — về trang chủ">
           <svg class="brand-mark" viewBox="0 0 28 28" aria-hidden="true">
-            <rect x="3.5" y="3.5" width="21" height="21" rx="7" fill="none" stroke="currentColor" stroke-width="1.8"/>
-            <path d="M10.5 9.5h-2v9h2M17.5 9.5h2v9h-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-            <circle cx="14" cy="14" r="2" fill="currentColor"/>
+            <path d="M11 8.5H8.5v11H11M17 8.5h2.5v11H17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="14" cy="14" r="2.2" fill="currentColor"/>
           </svg>
           <span>GDTG</span>
         </a>
@@ -85,7 +85,7 @@
       <section class="hero" aria-labelledby="hero-title">
         <div class="wrap hero-inner">
           <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>Giao dịch trung gian · VietQR · Biên bản đầy đủ</p>
-          <h1 id="hero-title">Giao dịch online an toàn<br>cùng GDTG</h1>
+          <h1 id="hero-title">Giao dịch online an toàn<br><span class="hero-accent">cùng GDTG</span></h1>
           <p class="hero-lead">Giữ tiền trung gian đến khi hai bên hoàn tất giao dịch.</p>
 
           <div class="quick-card" id="tao-phong" aria-labelledby="quick-title">
@@ -130,7 +130,7 @@
               Tạo phòng giao dịch
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
             </button>
-            <p class="quick-hint" id="home-create-hint" role="status" hidden>Chọn vai trò của bạn để tạo phòng.</p>
+            <p class="quick-hint" id="home-create-hint" role="status">Chọn vai trò của bạn để tạo phòng.</p>
             <p class="field-error" id="home-create-error" role="alert" hidden></p>
 
             </div>
@@ -179,7 +179,7 @@
           <ol class="flow-grid">
             <li class="flow-card" data-reveal>
               <div class="flow-top">
-                <span class="flow-num">Tạo phòng</span>
+                <span class="flow-num">Bước 01</span>
                 <span class="flow-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.6 17.4A2 2 0 0 0 2 18.8V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.2a2 2 0 0 0 1.4-.6l.8-.8a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></svg></span>
               </div>
               <h3>Mời đối tác</h3>
@@ -192,7 +192,7 @@
 
             <li class="flow-card" data-reveal>
               <div class="flow-top">
-                <span class="flow-num">Thanh toán</span>
+                <span class="flow-num">Bước 02</span>
                 <span class="flow-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>
               </div>
               <h3>Thống nhất số tiền</h3>
@@ -208,7 +208,7 @@
 
             <li class="flow-card" data-reveal>
               <div class="flow-top">
-                <span class="flow-num">Bàn giao</span>
+                <span class="flow-num">Bước 03</span>
                 <span class="flow-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3M21 21v.01M12 7v3a2 2 0 0 1-2 2H7M3 12h.01M12 3h.01M12 16v.01M16 12h1M21 12v.01M12 21v-1"/></svg></span>
               </div>
               <h3>Thanh toán &amp; giữ tiền</h3>
@@ -227,7 +227,7 @@
 
             <li class="flow-card" data-reveal>
               <div class="flow-top">
-                <span class="flow-num">Xác nhận</span>
+                <span class="flow-num">Bước 04</span>
                 <span class="flow-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 16 2 2 4-4"/><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"/><path d="m7.5 4.27 9 5.15"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/></svg></span>
               </div>
               <h3>Bàn giao &amp; kiểm tra</h3>
@@ -267,7 +267,7 @@
                 <tr><th scope="col">Giá trị giao dịch</th><th scope="col" class="ta-right">Phí dịch vụ</th></tr>
               </thead>
               <tbody>
-                <tr><td>Dưới 20.000đ</td><td class="num ta-right">Miễn phí</td></tr>
+                <tr class="fee-row-free"><td>Dưới 20.000đ</td><td class="num ta-right">Miễn phí</td></tr>
                 <tr><td>20.000đ – 100.000đ</td><td class="num ta-right">3.000đ</td></tr>
                 <tr><td>100.000đ – 500.000đ</td><td class="num ta-right">5.000đ</td></tr>
                 <tr><td>500.000đ – 1.000.000đ</td><td class="num ta-right">10.000đ</td></tr>
@@ -324,13 +324,14 @@
               <div class="ledger-row"><dt>Công thức</dt><i class="leader" aria-hidden="true"></i><dd class="muted" id="calc-hold-formula">ceil(14 / 7) × 3.000đ</dd></div>
               <div class="ledger-row is-total"><dt>Phí giam account</dt><i class="leader" aria-hidden="true"></i><dd class="num" id="calc-hold-fee">6.000đ</dd></div>
             </dl>
-            <p class="fee-note" id="calc-hold-note">Ví dụ: 7–14 ngày là 3.000đ; 15–21 ngày là 6.000đ. Phí phải nhỏ hơn giá trị giao dịch.</p>
+            <p class="fee-note" id="calc-hold-note">Ví dụ: 7 ngày là 3.000đ; 8–14 ngày là 6.000đ; 15–21 ngày là 9.000đ. Phí phải nhỏ hơn giá trị giao dịch.</p>
             <table class="fee-table fee-table-compact">
               <tbody>
-                <tr><td>7 – 14 ngày</td><td class="num ta-right">3.000đ</td></tr>
-                <tr><td>15 – 21 ngày</td><td class="num ta-right">6.000đ</td></tr>
-                <tr><td>22 – 28 ngày</td><td class="num ta-right">9.000đ</td></tr>
-                <tr><td>Mỗi tuần tiếp theo</td><td class="num ta-right">+3.000đ</td></tr>
+                <tr><td>7 ngày</td><td class="num ta-right">3.000đ</td></tr>
+                <tr><td>8 – 14 ngày</td><td class="num ta-right">6.000đ</td></tr>
+                <tr><td>15 – 21 ngày</td><td class="num ta-right">9.000đ</td></tr>
+                <tr><td>22 – 28 ngày</td><td class="num ta-right">12.000đ</td></tr>
+                <tr><td>Mỗi 7 ngày tiếp theo</td><td class="num ta-right">+3.000đ</td></tr>
               </tbody>
             </table>
           </div>
@@ -409,7 +410,7 @@
               <svg class="icon" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="M12 8v4M12 16h.01"/></svg>
             </div>
             <div class="safety-copy">
-              <h3 id="safety-title">Không có hệ thống nào chống lừa đảo 0%</h3>
+              <h3 id="safety-title">Không có hệ thống nào chống lừa đảo 100%</h3>
               <p>GDTG giúp hai bên có bằng chứng và một bên thứ ba giữ tiền, nhưng không thể bảo đảm tuyệt đối. Hãy tỉnh táo và tuân thủ các nguyên tắc sau:</p>
               <ul>
                 <li><strong>Chỉ giao dịch trong phòng.</strong> Không chuyển tiền riêng, không thỏa thuận ngoài nền tảng, không tin ảnh chụp chuyển khoản không có trong biên bản đối soát.</li>
@@ -440,14 +441,13 @@
         <div class="footer-brand">
           <a class="brand" href="/" data-link-home aria-label="GDTG — về trang chủ">
             <svg class="brand-mark" viewBox="0 0 28 28" aria-hidden="true">
-              <rect x="3.5" y="3.5" width="21" height="21" rx="7" fill="none" stroke="currentColor" stroke-width="1.8"/>
-              <path d="M10.5 9.5h-2v9h2M17.5 9.5h2v9h-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-              <circle cx="14" cy="14" r="2" fill="currentColor"/>
+              <path d="M11 8.5H8.5v11H11M17 8.5h2.5v11H17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="14" cy="14" r="2.2" fill="currentColor"/>
             </svg>
             <span>GDTG</span>
           </a>
           <p>Giữ tiền trung gian cho giao dịch online giữa người mua và người bán, kèm biên bản và quy trình khiếu nại rõ ràng.</p>
-          <p class="footer-warning">Không hứa hẹn chống lừa đảo 0%. Luôn giao dịch trong phòng và không chia sẻ OTP.</p>
+          <p class="footer-warning">Không hứa hẹn chống lừa đảo 100%. Luôn giao dịch trong phòng và không chia sẻ OTP.</p>
         </div>
         <div class="footer-col">
           <h2>Sản phẩm</h2>
@@ -480,8 +480,8 @@
         </div>
       </div>
       <div class="wrap footer-bottom">
-        <span>© 2026 GDTG. Trang tĩnh trên Cloudflare Pages, kết nối WebSocket tới Cloudflare Worker.</span>
-        <span>Thiết kế theo quy trình <a href="https://github.com/heydamir/unslop" target="_blank" rel="noopener">unslop</a> của Damir Sokolovsky · Font Be Vietnam Pro &amp; JetBrains Mono (OFL) · Tham khảo bố cục lowpay.vn</span>
+        <span>© 2026 GDTG. Giao dịch trung gian an toàn, minh bạch.</span>
+        <span>Font Be Vietnam Pro &amp; JetBrains Mono (OFL) · Kết nối WebSocket qua Cloudflare Worker</span>
       </div>
     </footer>
   </div>
@@ -493,9 +493,8 @@
         <div class="app-header-left">
           <a class="brand brand-sm" href="/" data-link-home aria-label="GDTG — về trang chủ">
             <svg class="brand-mark" viewBox="0 0 28 28" aria-hidden="true">
-              <rect x="3.5" y="3.5" width="21" height="21" rx="7" fill="none" stroke="currentColor" stroke-width="1.8"/>
-              <path d="M10.5 9.5h-2v9h2M17.5 9.5h2v9h-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-              <circle cx="14" cy="14" r="2" fill="currentColor"/>
+              <path d="M11 8.5H8.5v11H11M17 8.5h2.5v11H17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="14" cy="14" r="2.2" fill="currentColor"/>
             </svg>
             <span>GDTG</span>
           </a>
@@ -546,9 +545,8 @@
         <div class="app-header-left">
           <a class="brand brand-sm" href="/" data-link-home aria-label="GDTG — về trang chủ">
             <svg class="brand-mark" viewBox="0 0 28 28" aria-hidden="true">
-              <rect x="3.5" y="3.5" width="21" height="21" rx="7" fill="none" stroke="currentColor" stroke-width="1.8"/>
-              <path d="M10.5 9.5h-2v9h2M17.5 9.5h2v9h-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-              <circle cx="14" cy="14" r="2" fill="currentColor"/>
+              <path d="M11 8.5H8.5v11H11M17 8.5h2.5v11H17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="14" cy="14" r="2.2" fill="currentColor"/>
             </svg>
             <span>GDTG</span>
           </a>
@@ -831,6 +829,6 @@
   </div>
 
   <script src="/assets/qrcode.min.js"></script>
-  <script src="/assets/app.js?v=2" defer></script>
+  <script src="/assets/app.js?v=3" defer></script>
 </body>
 </html>
