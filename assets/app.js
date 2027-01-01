@@ -2674,7 +2674,7 @@
       : "";
     return `<div class="card chat-card">
       <div class="chat-head">
-        <div><h2>Trò chuyện trong phòng</h2><p class="muted">Tin nhắn và ảnh được lưu cùng biên bản giao dịch. Không trao đổi thông tin nhạy cảm ngoài nền tảng.</p></div>
+        <div><h2>Trò chuyện</h2></div>
         <span class="pill pill-soft">${esc(room.messages ? room.messages.length : 0)} tin nhắn</span>
       </div>
       <div class="chat-stream" id="chat-stream" aria-live="polite">${chatEntriesHtml(room, role)}</div>
@@ -2770,7 +2770,7 @@
         Trò chuyện <span class="tab-badge" id="tab-badge-chat" ${unreadChat > 0 ? "" : "hidden"}>${unreadChat > 99 ? "99+" : unreadChat}</span>
       </button>
     </div>`;
-    app.innerHTML = `${hero}${tabs}
+    app.innerHTML = `${tabs}${hero}
       <div id="room-tab-transaction" ${roomTab === "transaction" ? "" : "hidden"}>${transaction}</div>
       <div id="room-tab-chat" ${roomTab === "chat" ? "" : "hidden"}>${chat}</div>`;
     drawRoomQrs(room);
