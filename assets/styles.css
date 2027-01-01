@@ -1133,8 +1133,8 @@ input:disabled, select:disabled, textarea:disabled { background: var(--surface-2
   .chat-composer { padding: 8px 10px; }
   .chat-msg { max-width: 86%; }
 
-  .section { padding: 48px 0; }
-  .section h2, .section-head h2 { font-size: 30px; }
+  .section { padding: 40px 0; }
+  .section h2, .section-head h2 { font-size: 28px; }
   .footer-grid { grid-template-columns: 1fr 1fr; }
   .footer-brand { grid-column: 1 / -1; }
 }
