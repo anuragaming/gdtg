@@ -1591,41 +1591,18 @@
       calcHold.addEventListener("input", updateHoldCalculator);
       updateHoldCalculator();
     }
-    // Scroll header state + progress
+    // Scroll header state
     const header = $(".site-header");
-    const progress = $(".scroll-progress");
     const updateScroll = () => {
       const y = window.scrollY || window.pageYOffset || 0;
       if (header) header.classList.toggle("is-scrolled", y > 8);
-      if (progress) {
-        const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-        progress.style.width = `${Math.min(100, Math.max(0, (y / max) * 100)).toFixed(2)}%`;
-      }
     };
     let scrollRaf = 0;
     window.addEventListener("scroll", () => {
       if (scrollRaf) return;
       scrollRaf = window.requestAnimationFrame(() => { scrollRaf = 0; updateScroll(); });
     }, { passive: true });
-    window.addEventListener("resize", updateScroll, { passive: true });
     updateScroll();
-    // Reveal
-    const revealItems = $$("[data-reveal]");
-    if (revealItems.length) {
-      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if ("IntersectionObserver" in window && !reduce) {
-        const obs = new IntersectionObserver((entries) => {
-          entries.forEach((entry) => {
-            if (!entry.isIntersecting) return;
-            entry.target.classList.add("is-visible");
-            obs.unobserve(entry.target);
-          });
-        }, { rootMargin: "0px 0px -6% 0px", threshold: 0.08 });
-        revealItems.forEach((el) => obs.observe(el));
-      } else {
-        revealItems.forEach((el) => el.classList.add("is-visible"));
-      }
-    }
     // Legal dialogs
     const legalCopy = {
       terms: {
@@ -2344,7 +2321,7 @@
         ${role === "buyer" ? `<p class="field-hint" style="margin-top:10px">${room.paymentMode === "real" ? "Sau khi chuyển khoản thành công, bấm nút trên để báo GDTG đối soát. Không tự hủy được sau khi đã báo chuyển khoản." : "Chế độ demo mô phỏng việc GDTG giữ tiền ngay sau một lần bấm. Không có giao dịch tiền thật nào diễn ra."}</p>` : ""}
       </div>`);
     } else if (status === "payment_reported") {
-      cards.push(banner("is-warn", "…", `<strong>Đang chờ GDTG đối soát thanh toán.</strong> ${role === "buyer" ? "Bạn đã báo chuyển khoản " : "Người mua đã báo chuyển khoản "}${esc(formatVnd(room.total))}. Quản trị viên sẽ kiểm tra và xác nhận thủ công; hệ thống không tự động xác nhận và không tự hủy.`));
+      cards.push(banner("is-warn", "…", `<strong>Đang chờ GDTG đối soát thanh toán</strong> ${role === "buyer" ? "Bạn đã báo chuyển khoản " : "Người mua đã báo chuyển khoản "}${esc(formatVnd(room.total))}. Quản trị viên sẽ kiểm tra và xác nhận thủ công; hệ thống không tự động xác nhận và không tự hủy.`));
     } else if (status === "held") {
       if (role === "seller") {
         const previewHtml = deliveryImages.map((img, idx) => `
@@ -2617,7 +2594,7 @@
             ${actor ? `<span class="tl-actor">${esc(actor)}:</span> ` : ""}${esc(e.text)}
           </li>`;
         }).join("")}
-      </ul>` : `<p class="timeline-empty">Chưa có diễn biến nào.</p>`}
+      </ul>` : `<p class="timeline-empty">Chưa có diễn biến nào</p>`}
       <p class="field-hint" style="margin-top:12px">Mọi thao tác quan trọng đều được ghi vào nhật ký và biên bản có mã kiểm tra SHA-256.</p>
     </div>`;
   }
@@ -2877,7 +2854,7 @@
     return (Array.isArray(t.timeline) ? t.timeline : []).map((e) => {
       const actor = e.actorRole === "admin" ? "Quản trị viên" : e.actorRole ? roleLabel(e.actorRole) : "";
       return `[${formatShort(e.at)}]${actor ? ` (${actor})` : ""} ${e.text}`;
-    }).join("\n") || "Chưa có diễn biến.";
+    }).join("\n") || "Chưa có diễn biến";
   }
   function transcriptMessagesText(t) {
     return (Array.isArray(t.messages) ? t.messages : []).map((m) => {
@@ -3711,7 +3688,7 @@
         </div>` : ""}
         ${images.length ? `<p class="field-hint">${images.map((img, i) => `Ảnh ${i + 1}: <code class="mono">${esc(String(img.sha256 || "").slice(0, 16))}…</code>`).join(" · ")}</p>` : ""}
       </div>`;
-    }).join("")}</div>` : `<p class="field-hint" style="margin-top:8px">Chưa có bằng chứng nào được gửi.</p>`}
+    }).join("")}</div>` : `<p class="field-hint" style="margin-top:8px">Chưa có bằng chứng nào được gửi</p>`}
     </div>` : "";
     const resolution = room.resolution;
     const resolutionSection = resolution ? `<div class="detail-section"><h3>Quyết định phân xử</h3><div class="kv-grid">
@@ -3815,7 +3792,7 @@
     const timelineSection = `<div class="detail-section"><h3>Nhật ký gần đây (${events.length})</h3>
       ${events.length ? `<ul class="admin-timeline">${events.map((e) =>
         `<li class="${e.actorRole === "admin" ? "is-admin" : ""}"><time>${esc(formatDateTime(e.at))}${e.actorRole ? ` · ${esc(e.actorRole === "admin" ? "Quản trị" : roleLabel(e.actorRole))}` : ""}</time>${esc(e.text)}</li>`
-      ).join("")}</ul>` : `<p class="field-hint">Chưa có diễn biến.</p>`}
+      ).join("")}</ul>` : `<p class="field-hint">Chưa có diễn biến</p>`}
     </div>`;
 
     return `<div class="detail-head">
