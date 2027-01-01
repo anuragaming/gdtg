@@ -5,8 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>GDTG — Giao dịch trung gian an toàn, rõ ràng</title>
   <meta name="description" content="GDTG giữ tiền của người mua cho đến khi người bán bàn giao và người mua xác nhận. Thống nhất số tiền trong phòng, thanh toán VietQR, biên bản có mã kiểm tra SHA-256.">
-  <meta name="theme-color" content="#f5f7fb">
-  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b1120">
+  <meta name="theme-color" content="#f7f7f4">
   <!-- Endpoint WebSocket của Cloudflare Worker. Khi chạy server.js cục bộ, server tự đổi thành same-origin. -->
   <meta name="gdtg-ws-url" content="wss://gdtg-ws.nhatanhngo627.workers.dev/ws">
   <meta property="og:type" content="website">
@@ -20,7 +19,7 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="/assets/fonts/be-vietnam-pro-400-vi.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/be-vietnam-pro-600-vi.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/assets/styles.css?v=5">
+  <link rel="stylesheet" href="/assets/styles.css?v=2">
 </head>
 <body>
   <a class="skip-link" href="#main-home">Bỏ qua điều hướng</a>
@@ -78,25 +77,18 @@
           <button class="btn btn-primary js-scroll-create" type="button">Tạo phòng</button>
         </div>
       </div>
+      <span class="scroll-progress" aria-hidden="true"></span>
     </header>
 
     <main id="main-home">
       <!-- Hero -->
       <section class="hero" aria-labelledby="hero-title">
         <div class="wrap hero-inner">
-          <div class="hero-copy">
-            <p class="hero-plain">Dịch vụ trung gian giữ tiền</p>
-            <h1 id="hero-title">Giữ tiền cho đến khi hai bên <span class="hero-accent">xong&nbsp;việc</span></h1>
-            <p class="hero-lead">Bạn chuyển tiền vào phòng giao dịch, người bán bàn giao xong, bạn xác nhận thì tiền mới được tất toán. Mọi bước được ghi vào biên bản kèm mã SHA-256 để đối chiếu.</p>
-            <div class="hero-facts">
-              <div class="hero-fact"><b>Giữ hộ</b><span>Tiền chỉ được ghi nhận là được giữ sau khi thanh toán được xác nhận</span></div>
-              <div class="hero-fact"><b>Phí</b><span>Hiện trước khi bạn xác nhận số tiền; giao dịch dưới 20.000đ thì miễn phí</span></div>
-              <div class="hero-fact"><b>Tranh chấp</b><span>Khiếu nại thì giao dịch đóng băng; quản trị viên đối chiếu biên bản để quyết định</span></div>
-            </div>
-          </div>
+          <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>Giao dịch trung gian · VietQR · Biên bản đầy đủ</p>
+          <h1 id="hero-title">Giao dịch online an toàn<br>cùng GDTG</h1>
+          <p class="hero-lead">Giữ tiền trung gian đến khi hai bên hoàn tất giao dịch.</p>
 
           <div class="quick-card" id="tao-phong" aria-labelledby="quick-title">
-            <div class="quick-stamp" aria-hidden="true"><span>Giữ tiền</span><small>GDTG · Trung gian</small></div>
             <div class="quick-head">
               <h2 id="quick-title">Phòng giao dịch</h2>
               <div class="quick-tabs" role="tablist" aria-label="Tạo hoặc vào phòng">
@@ -104,8 +96,6 @@
                 <button type="button" role="tab" aria-selected="false" data-quick-tab="join">Vào phòng</button>
               </div>
             </div>
-
-            <hr class="quick-perforation" aria-hidden="true">
 
             <div class="quick-create-panel" data-quick-panel="create">
             <div class="role-picker" role="group" aria-label="Chọn vai trò của bạn">
@@ -138,6 +128,7 @@
 
             <button class="btn btn-primary btn-lg quick-create-btn" type="button" id="home-create-btn" disabled>
               Tạo phòng giao dịch
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
             </button>
             <p class="quick-hint" id="home-create-hint" role="status" hidden>Chọn vai trò của bạn để tạo phòng.</p>
             <p class="field-error" id="home-create-error" role="alert" hidden></p>
@@ -154,31 +145,42 @@
             </div>
           </div>
         </div>
+      </section>
 
-        <div class="wrap">
-          <div class="trust-strip">
-            <div class="trust-list">
-              <span class="trust-item">Giữ tiền trung gian, không tự động tất toán</span>
-              <span class="trust-item">Thanh toán VietQR, nội dung là mã phòng</span>
-              <span class="trust-item">Biên bản .txt / .json kèm mã SHA-256</span>
-              <span class="trust-item">Dưới 20.000đ: miễn phí dịch vụ</span>
+      <div class="trust-strip">
+          <div class="wrap trust-list">
+            <div class="trust-item">
+              <span class="trust-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+              <span>Tiền được giữ trung gian</span>
+            </div>
+            <div class="trust-item">
+              <span class="trust-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3M21 21v.01M12 7v3a2 2 0 0 1-2 2H7M3 12h.01M12 3h.01M12 16v.01M16 12h1M21 12v.01M12 21v-1"/></svg></span>
+              <span>Thanh toán VietQR</span>
+            </div>
+            <div class="trust-item">
+              <span class="trust-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg></span>
+              <span>Phí rõ trước khi chuyển</span>
+            </div>
+            <div class="trust-item">
+              <span class="trust-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.6 17.4A2 2 0 0 0 2 18.8V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.2a2 2 0 0 0 1.4-.6l.8-.8a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></svg></span>
+              <span>Mã phòng 8 ký tự</span>
             </div>
           </div>
-        </div>
-      </section>
+      </div>
 
       <!-- Quy trình -->
       <section id="quy-trinh" class="section steps" aria-labelledby="steps-title">
         <div class="wrap">
-          <div class="section-head">
+          <div class="section-head" data-reveal>
             <h2 id="steps-title">Bốn bước, một giao dịch trọn vẹn</h2>
             <p class="section-lead">Hai bên nhìn thấy cùng một trạng thái. Không bên nào tự quyết định thay phần còn lại.</p>
           </div>
 
           <ol class="flow-grid">
-            <li class="flow-card">
+            <li class="flow-card" data-reveal>
               <div class="flow-top">
-                <span class="flow-num">Bước 1</span>
+                <span class="flow-num">Tạo phòng</span>
+                <span class="flow-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.6 17.4A2 2 0 0 0 2 18.8V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.2a2 2 0 0 0 1.4-.6l.8-.8a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></svg></span>
               </div>
               <h3>Mời đối tác</h3>
               <p>Tạo phòng bằng cách chọn vai trò người mua hoặc người bán. Gửi mã 8 ký tự hoặc link <code>/room/MÃ</code> cho đối tác vào cùng phòng.</p>
@@ -188,9 +190,10 @@
               </div>
             </li>
 
-            <li class="flow-card">
+            <li class="flow-card" data-reveal>
               <div class="flow-top">
-                <span class="flow-num">Bước 2</span>
+                <span class="flow-num">Thanh toán</span>
+                <span class="flow-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>
               </div>
               <h3>Thống nhất số tiền</h3>
               <p>Người bán luôn là người nhập giá trị từ 10.000đ đến 10.000.000đ. Người mua xem phí rồi xác nhận hoặc yêu cầu chỉnh lại kèm lý do. Số tiền khóa sau khi xác nhận.</p>
@@ -203,9 +206,10 @@
               </div>
             </li>
 
-            <li class="flow-card">
+            <li class="flow-card" data-reveal>
               <div class="flow-top">
-                <span class="flow-num">Bước 3</span>
+                <span class="flow-num">Bàn giao</span>
+                <span class="flow-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3M21 21v.01M12 7v3a2 2 0 0 1-2 2H7M3 12h.01M12 3h.01M12 16v.01M16 12h1M21 12v.01M12 21v-1"/></svg></span>
               </div>
               <h3>Thanh toán &amp; giữ tiền</h3>
               <p>Người mua quét VietQR tới một trong hai tài khoản, nội dung là mã phòng. Chế độ demo xác nhận một chạm; chế độ thật chờ GDTG đối soát thủ công trước khi giữ tiền.</p>
@@ -221,9 +225,10 @@
               </div>
             </li>
 
-            <li class="flow-card">
+            <li class="flow-card" data-reveal>
               <div class="flow-top">
-                <span class="flow-num">Bước 4</span>
+                <span class="flow-num">Xác nhận</span>
+                <span class="flow-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 16 2 2 4-4"/><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"/><path d="m7.5 4.27 9 5.15"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/></svg></span>
               </div>
               <h3>Bàn giao &amp; kiểm tra</h3>
               <p>Người bán gửi nội dung kèm tối đa 4 ảnh. Người mua kiểm tra rồi xác nhận hoàn tất hoặc mở khiếu nại. Hết hạn 24 giờ chỉ mở yêu cầu admin, không tự động hoàn hay tự động trả.</p>
@@ -242,7 +247,7 @@
       <!-- Biểu phí -->
       <section id="bieu-phi" class="section section-alt fees" aria-labelledby="fees-title">
         <div class="wrap fees-grid">
-          <div class="fees-intro">
+          <div class="fees-intro" data-reveal>
             <h2 id="fees-title">Phí dịch vụ<br>minh bạch</h2>
             <p class="section-lead">Phí dịch vụ cộng vào số tiền người mua thanh toán, không trừ vào tiền người bán. Dưới 20.000đ, GDTG không thu phí.</p>
             <ul class="fees-points">
@@ -252,7 +257,7 @@
             </ul>
           </div>
 
-          <div class="fee-card">
+          <div class="fee-card" data-reveal>
             <div class="card-head">
               <h3>Biểu phí dịch vụ</h3>
               <span class="muted">Đơn vị: đồng</span>
@@ -293,20 +298,20 @@
       <!-- Giam account -->
       <section id="giam-account" class="section hold-section" aria-labelledby="hold-title">
         <div class="wrap hold-grid">
-          <div class="hold-intro">
+          <div class="hold-intro" data-reveal>
             <span class="pill pill-blue">Tùy chọn trước khi thanh toán</span>
             <h2 id="hold-title">Giam account có thời hạn</h2>
             <p class="section-lead">Hai bên thỏa thuận điều khoản giam account trước khi người mua chuyển tiền. Thời gian giam bắt đầu từ lúc người bán bàn giao; phí được khấu trừ vào tiền người bán nhận.</p>
             <ul class="hold-points">
-              <li><strong>Thời hạn tối thiểu 7 ngày:</strong> Phí = ceil(số ngày / 7) × 3.000đ và phải nhỏ hơn giá trị giao dịch.</li>
-              <li><strong>Cả hai bên xác nhận điều khoản:</strong> Đề xuất, chấp nhận hoặc rút thỏa thuận đều được ghi vào nhật ký phòng.</li>
+              <li><strong>Thời hạn tối thiểu 7 ngày.</strong> Phí = ceil(số ngày / 7) × 3.000đ và phải nhỏ hơn giá trị giao dịch.</li>
+              <li><strong>Cả hai bên xác nhận điều khoản.</strong> Đề xuất, chấp nhận hoặc rút thỏa thuận đều được ghi vào nhật ký phòng.</li>
               <li><strong>Người mua có thể xác nhận sớm hoặc khiếu nại.</strong> Xác nhận sớm vẫn khấu trừ phí giam đã thỏa thuận.</li>
               <li><strong>Hết thời hạn giam, người bán gửi yêu cầu xét.</strong> Quản trị viên tất toán thủ công; hệ thống không tự chuyển tiền.</li>
               <li><strong>Hoàn tiền do lỗi người bán:</strong> người mua nhận lại toàn bộ tổng đã trả, không thu phí giam account.</li>
             </ul>
           </div>
 
-          <div class="hold-card">
+          <div class="hold-card" data-reveal>
             <div class="card-head">
               <h3>Ước tính phí giam account</h3>
               <span class="muted">Trừ vào người bán</span>
@@ -335,13 +340,14 @@
       <!-- Vì sao -->
       <section id="vi-sao" class="section section-alt why" aria-labelledby="why-title">
         <div class="wrap">
-          <div class="section-head">
+          <div class="section-head" data-reveal>
             <h2 id="why-title">Vì sao chọn GDTG</h2>
             <p class="section-lead">Minh bạch từng bước, nhưng không hứa hẹn điều hệ thống không thể làm.</p>
           </div>
 
           <div class="why-grid">
-            <article class="why-card">
+            <article class="why-card why-card-a" data-reveal>
+              <div class="why-head"><span class="why-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.7 9a1 1 0 0 1-.7 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.2-2.7a1.2 1.2 0 0 1 1.5 0C14.5 3.8 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></span><span class="card-index">Bảo vệ tiền</span></div>
               <h3>Giữ tiền trung gian</h3>
               <p>Tiền chỉ được ghi nhận giữ sau khi thanh toán được xác nhận. Người bán chỉ được tất toán khi người mua xác nhận hoặc quản trị viên xem xét yêu cầu.</p>
               <div class="mini-ledger" aria-hidden="true">
@@ -351,7 +357,8 @@
               </div>
             </article>
 
-            <article class="why-card">
+            <article class="why-card why-card-b" data-reveal>
+              <div class="why-head"><span class="why-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 16 3-8 3 8c-.9.7-1.9 1-3 1s-2.1-.3-3-1ZM2 16l3-8 3 8c-.9.7-1.9 1-3 1s-2.1-.3-3-1ZM7 21h10M12 3v18M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg></span><span class="card-index">Quyết định</span></div>
               <h3>Xử lý tranh chấp</h3>
               <p>Khi có khiếu nại, giao dịch tạm đóng băng. Quản trị viên đối chiếu biên bản, ảnh bàn giao và lịch sử trò chuyện để quyết định.</p>
               <ol class="dispute-flow" aria-hidden="true">
@@ -361,7 +368,8 @@
               </ol>
             </article>
 
-            <article class="why-card">
+            <article class="why-card why-card-c" data-reveal>
+              <div class="why-head"><span class="why-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M10 9H8M16 13H8M16 17H8"/></svg></span><span class="card-index">Biên bản</span></div>
               <h3>Biên bản đầy đủ</h3>
               <p>Tải biên bản giao dịch dạng <code>.txt</code> hoặc <code>.json</code>, kèm mã kiểm tra SHA-256 do máy chủ tính để đối chiếu.</p>
               <ol class="log-list" aria-hidden="true">
@@ -372,7 +380,8 @@
               </ol>
             </article>
 
-            <article class="why-card">
+            <article class="why-card why-card-d" data-reveal>
+              <div class="why-head"><span class="why-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.8 9.8 0 0 1 6.7 2.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.8 9.8 0 0 1-6.7-2.7L3 16M8 16H3v5"/></svg></span><span class="card-index">Tức thời</span></div>
               <h3>Cập nhật tức thời</h3>
               <p>Mọi thay đổi trạng thái, tin nhắn, ảnh bàn giao và thao tác quản trị được đồng bộ cho cả hai bên qua WebSocket.</p>
               <div class="sync" aria-hidden="true">
@@ -381,7 +390,8 @@
               </div>
             </article>
 
-            <article class="why-card">
+            <article class="why-card why-card-e" data-reveal>
+              <div class="why-head"><span class="why-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 7 17l-5-5M22 10l-7.5 7.5L13 16"/></svg></span><span class="card-index">Hai chiều</span></div>
               <h3>Xác nhận hai chiều</h3>
               <p>Người bán nhập số tiền, người mua xác nhận thì mới mở thanh toán. Người mua xác nhận hoàn tất thì khoản tất toán mới được lập.</p>
               <div class="confirm-box" aria-hidden="true">
@@ -394,7 +404,7 @@
             </article>
           </div>
 
-          <aside class="safety-band" id="an-toan" aria-labelledby="safety-title">
+          <aside class="safety-band" id="an-toan" data-reveal aria-labelledby="safety-title">
             <div class="safety-icon" aria-hidden="true">
               <svg class="icon" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="M12 8v4M12 16h.01"/></svg>
             </div>
@@ -402,9 +412,9 @@
               <h3 id="safety-title">Không có hệ thống nào chống lừa đảo 0%</h3>
               <p>GDTG giúp hai bên có bằng chứng và một bên thứ ba giữ tiền, nhưng không thể bảo đảm tuyệt đối. Hãy tỉnh táo và tuân thủ các nguyên tắc sau:</p>
               <ul>
-                <li><strong>Chỉ giao dịch trong phòng:</strong> Không chuyển tiền riêng, không thỏa thuận ngoài nền tảng, không tin ảnh chụp chuyển khoản không có trong biên bản đối soát.</li>
+                <li><strong>Chỉ giao dịch trong phòng.</strong> Không chuyển tiền riêng, không thỏa thuận ngoài nền tảng, không tin ảnh chụp chuyển khoản không có trong biên bản đối soát.</li>
                 <li><strong>Không chia sẻ mã OTP, mật khẩu</strong> cho bất kỳ ai, kể cả người tự nhận là quản trị viên GDTG.</li>
-                <li><strong>Chế độ demo chỉ mô phỏng:</strong> Nút xác nhận demo không phát sinh tiền thật; chế độ thật cần GDTG đối soát thủ công trước khi chuyển sang giữ tiền.</li>
+                <li><strong>Chế độ demo chỉ mô phỏng.</strong> Nút xác nhận demo không phát sinh tiền thật; chế độ thật cần GDTG đối soát thủ công trước khi chuyển sang giữ tiền.</li>
                 <li><strong>Hạn 24 giờ không tự động xử lý.</strong> Quá hạn bàn giao chỉ mở nút yêu cầu admin can thiệp; quá hạn kiểm tra chỉ mở nút yêu cầu GDTG xét. Quản trị viên xử lý thủ công.</li>
               </ul>
             </div>
@@ -414,9 +424,9 @@
 
       <!-- CTA -->
       <section class="section cta-section" aria-labelledby="cta-title">
-        <div class="wrap cta-inner">
-          <h2 id="cta-title">Tạo phòng, gửi mã, xong việc</h2>
-          <p>Phòng giao dịch mở trong vài phút. Hai bên cùng nhìn thấy một trạng thái, mọi bước đều có biên bản.</p>
+        <div class="wrap cta-inner" data-reveal>
+          <h2 id="cta-title">Giao dịch an toàn<br>trong vài phút</h2>
+          <p>Tạo phòng, gửi mã 8 ký tự cho đối tác, phần còn lại cùng nhau xử lý minh bạch trong phòng.</p>
           <div class="cta-actions">
             <button class="btn btn-primary btn-lg js-scroll-create" type="button">Tạo phòng giao dịch</button>
             <button class="btn btn-secondary btn-lg js-open-join" type="button">Vào phòng bằng mã</button>
@@ -471,7 +481,7 @@
       </div>
       <div class="wrap footer-bottom">
         <span>© 2026 GDTG. Trang tĩnh trên Cloudflare Pages, kết nối WebSocket tới Cloudflare Worker.</span>
-        <span>Font Be Vietnam Pro và JetBrains Mono (OFL). Thiết kế theo quy trình <a href="https://github.com/heydamir/unslop" target="_blank" rel="noopener">unslop</a> của Damir Sokolovsky, tham khảo bố cục lowpay.vn.</span>
+        <span>Thiết kế theo quy trình <a href="https://github.com/heydamir/unslop" target="_blank" rel="noopener">unslop</a> của Damir Sokolovsky · Font Be Vietnam Pro &amp; JetBrains Mono (OFL) · Tham khảo bố cục lowpay.vn</span>
       </div>
     </footer>
   </div>
@@ -513,7 +523,7 @@
       </section>
 
       <section class="state-card" id="room-gate" hidden>
-        <p class="gate-note">Phòng giao dịch GDTG</p>
+        <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>Phòng giao dịch GDTG</p>
         <h1 id="room-gate-code">Mã phòng</h1>
         <p class="muted" id="room-gate-desc">Bạn đang mở link mời vào phòng. Nhấn “Vào phòng” để nhận vai trò còn trống. Nếu bạn đã là thành viên, hệ thống sẽ đưa bạn về đúng vai trò của mình.</p>
         <p class="field-error" id="room-gate-error" role="alert" hidden></p>
@@ -554,7 +564,7 @@
     <main class="admin-main" id="admin-main">
       <section class="admin-login-card" id="admin-login">
         <div class="admin-login-head">
-          <p class="gate-note">Khu vực quản trị</p>
+          <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>Khu vực quản trị</p>
           <h1>Đăng nhập quản trị GDTG</h1>
           <p class="muted">Trang quản trị <strong>không dùng mật khẩu</strong>. Chỉ email nằm trong danh sách <code>ADMIN_EMAILS</code> mới nhận được mã OTP 6 số gửi tới Gmail. Phiên quản trị tách biệt với tài khoản thường và kéo dài khoảng 8 giờ.</p>
         </div>
@@ -584,7 +594,7 @@
       <section id="admin-dashboard" hidden>
         <div class="admin-top">
           <div>
-            <p class="gate-note">Bảng điều khiển</p>
+            <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>Bảng điều khiển</p>
             <h1>Phòng giao dịch</h1>
             <p class="muted" id="admin-meta">Đang tải...</p>
           </div>
@@ -618,7 +628,7 @@
         <div class="admin-layout">
           <div class="admin-list-wrap">
             <div id="admin-room-list" class="admin-room-list"></div>
-            <p class="empty-note" id="admin-empty" hidden>Không có phòng nào phù hợp</p>
+            <p class="empty-note" id="admin-empty" hidden>Không có phòng nào phù hợp.</p>
           </div>
           <aside class="admin-detail-wrap" id="admin-room-detail" aria-live="polite">
             <div class="empty-detail">
@@ -821,6 +831,6 @@
   </div>
 
   <script src="/assets/qrcode.min.js"></script>
-  <script src="/assets/app.js?v=3" defer></script>
+  <script src="/assets/app.js?v=2" defer></script>
 </body>
 </html>
