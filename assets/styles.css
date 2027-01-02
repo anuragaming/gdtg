@@ -1710,8 +1710,8 @@ body { background: var(--bg); color: var(--ink); font-size: 15px; }
   .mobile-actions {
     display: grid;
     grid-template-columns: 1.35fr 1fr;
-    gap: 12px;
-    margin-top: 28px;
+    gap: 10px;
+    margin-top: 22px;
     padding-top: 0;
     border-top: 0;
   }
@@ -1720,10 +1720,10 @@ body { background: var(--bg); color: var(--ink); font-size: 15px; }
     align-items: center;
     justify-content: center;
     width: 100%;
-    min-height: 64px;
-    padding: 12px 16px;
+    min-height: 54px;
+    padding: 10px 14px;
     border-radius: 999px;
-    font-size: 18px;
+    font-size: 16px;
     font-weight: 500;
     white-space: nowrap;
   }
@@ -1750,6 +1750,6 @@ body { background: var(--bg); color: var(--ink); font-size: 15px; }
   .header-primary-actions .js-scroll-create { padding-inline: 17px; font-size: 16px; }
   .mobile-menu { left: 10px; right: 10px; padding-inline: 18px; }
   .mobile-nav a { height: 70px; min-height: 70px; font-size: 20px; }
-  .mobile-actions { gap: 10px; }
-  .mobile-actions .btn { padding-inline: 12px; font-size: 16px; }
+  .mobile-actions { gap: 8px; }
+  .mobile-actions .btn { min-height: 52px; padding-inline: 12px; font-size: 15px; }
 }
