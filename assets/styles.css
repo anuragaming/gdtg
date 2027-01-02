@@ -1753,3 +1753,37 @@ body { background: var(--bg); color: var(--ink); font-size: 15px; }
   .mobile-actions { gap: 8px; }
   .mobile-actions .btn { min-height: 48px; padding-inline: 10px; font-size: 14px; }
 }
+
+/* Room controls: one compact, consistent button language. */
+.room-main .btn {
+  border-radius: 999px;
+  font-weight: 500;
+}
+.room-main .btn-primary { font-weight: 600; }
+.room-main .btn-danger-soft { background: #fff1ef; border-color: #f2d0cb; color: #ad3e35; }
+.room-main .btn-danger-soft:hover { background: #ffe7e3; border-color: #eebbb4; }
+.room-hero-actions .btn { border-radius: 999px; }
+
+@media (max-width: 760px) {
+  .room-main .btn {
+    min-height: 38px;
+    padding: 8px 14px;
+    font-size: 12px;
+  }
+  .room-main .btn-sm {
+    min-height: 34px;
+    padding: 7px 12px;
+    font-size: 11px;
+  }
+  .room-main .btn-lg {
+    min-height: 44px;
+    padding: 11px 17px;
+    font-size: 13px;
+  }
+  .room-main .btn-row { gap: 8px; }
+  .room-main .btn-row .btn { flex: 0 1 auto; }
+  .room-main .inline-reason .btn { min-height: 38px; padding-inline: 13px; }
+  .room-main .room-tab,
+  .room-main .room-tab-transcript { border-radius: 999px; }
+  #room-leave-btn { border-radius: 999px; }
+}
