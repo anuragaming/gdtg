@@ -1614,3 +1614,62 @@ body { background: var(--bg); color: var(--ink); font-size: 15px; }
   .room-summary-stat { min-height: 68px; }
   .room-summary-stat strong { font-size: 11px; }
 }
+
+/* Mobile menu: one clear row per destination/action. */
+@media (max-width: 760px) {
+  .mobile-menu {
+    left: 12px;
+    right: 12px;
+    top: calc(var(--header-h) - 1px);
+    padding: 18px 16px 16px;
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    background: var(--surface);
+    box-shadow: 0 20px 48px -24px rgba(23, 23, 22, 0.28);
+  }
+  .mobile-nav { gap: 0; }
+  .mobile-nav a {
+    display: flex;
+    align-items: center;
+    min-height: 64px;
+    padding: 0 8px;
+    border-bottom: 1px solid var(--line);
+    color: var(--ink);
+    font-size: 18px;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .mobile-nav a:last-child { border-bottom: 0; }
+  .mobile-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+  }
+  .mobile-actions .btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 56px;
+    padding: 12px 16px;
+    border-radius: 16px;
+    font-size: 16px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .mobile-actions .js-auth-login,
+  .mobile-actions .js-auth-chip {
+    justify-content: flex-start;
+    text-align: left;
+    background: var(--surface);
+    border-color: var(--line-strong);
+  }
+  .mobile-actions .js-auth-chip { gap: 10px; }
+  .mobile-actions .js-open-join { background: var(--surface); border-color: var(--line-strong); }
+  .mobile-actions .js-scroll-create { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .mobile-actions .js-scroll-create:hover { background: var(--dark-hover); }
+}
