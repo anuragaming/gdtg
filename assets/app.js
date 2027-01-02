@@ -2725,21 +2725,28 @@
     const flash = roomFlash
       ? `<div class="room-banner is-danger room-flash" role="alert"><span class="room-banner-icon" aria-hidden="true">!</span><div>${esc(roomFlash)}</div></div>`
       : "";
+    const partnerRole = otherRole(role);
+    const partner = room.participants && room.participants[partnerRole];
+    const partnerState = partner && !partner.left ? (partner.online ? "Đã tham gia" : "Đã vào phòng") : "Chưa tham gia";
     const hero = `<section class="card room-hero">
       <div class="room-hero-top">
-        <div>
+        <div class="room-identity">
           <div class="room-code-row">
+            <span class="room-label">Phòng</span>
             <span class="room-code-big">${esc(room.code)}</span>
-            <button class="btn btn-secondary btn-sm" type="button" data-copy="${esc(room.code)}">Sao chép mã</button>
-            <button class="btn btn-secondary btn-sm" type="button" data-copy-link="${esc(room.code)}">Sao chép link mời</button>
+            <span class="status status-compact" data-tone="${esc(statusTone(room.status) || "")}"><span class="status-dot" aria-hidden="true"></span><span class="status-text">${esc(statusLabel(room.status))}</span></span>
           </div>
-          ${room.desc ? `<p class="room-desc">${esc(room.desc)}</p>` : `<p class="room-desc">Phòng giao dịch trung gian GDTG · ${esc(room.paymentMode === "real" ? "Thanh toán thật" : "Chế độ demo")}</p>`}
+          <p class="room-desc">Bạn là ${esc(roleLabel(role))}</p>
         </div>
-        <div class="room-hero-meta">
-          <span class="status status-lg" data-tone="${esc(statusTone(room.status) || "")}"><span class="status-dot" aria-hidden="true"></span><span class="status-text">${esc(statusLabel(room.status))}</span></span>
-          <span class="pill pill-blue">Bạn là ${esc(roleLabel(role))}</span>
-          ${room.amount != null ? `<span class="pill pill-dark">${esc(formatVnd(room.total))}</span>` : ""}
+        <div class="room-hero-actions">
+          <button class="btn btn-secondary btn-sm" type="button" data-copy="${esc(room.code)}">Sao chép mã</button>
+          <button class="btn btn-secondary btn-sm" type="button" data-copy-link="${esc(room.code)}">Sao chép link mời</button>
         </div>
+      </div>
+      <div class="room-summary-grid">
+        <div class="room-summary-stat"><span>Giá trị giao dịch</span><strong>${esc(room.amount != null ? formatVnd(room.amount) : "Chưa xác định")}</strong></div>
+        <div class="room-summary-stat"><span>Phí dịch vụ</span><strong>${esc(room.fee != null ? formatVnd(room.fee) : "—")}</strong></div>
+        <div class="room-summary-stat"><span>${esc(roleLabel(partnerRole))}</span><strong><i class="presence-dot ${partner && partner.online ? "is-online" : "is-absent"}" aria-hidden="true"></i>${esc(partnerState)}</strong></div>
       </div>
       ${progressHtml(room)}
     </section>`;

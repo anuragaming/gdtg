@@ -85,36 +85,14 @@
       <section class="hero" aria-labelledby="hero-title">
         <div class="wrap hero-inner">
           <div class="hero-copy">
-            <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>Nền tảng trung gian giao dịch</p>
-            <h1 id="hero-title">Giao dịch rõ ràng.<br><span>Tiền được giữ đúng lúc.</span></h1>
-            <p class="hero-lead">GDTG giúp người mua và người bán thống nhất số tiền, bàn giao và xác nhận trong cùng một quy trình minh bạch.</p>
-
-            <div class="hero-proof" aria-label="Điểm nổi bật của GDTG">
-              <div class="hero-proof-item">
-                <strong>Hai chiều</strong>
-                <span>Xác nhận trước khi tất toán</span>
-              </div>
-              <div class="hero-proof-item">
-                <strong>VietQR</strong>
-                <span>Thanh toán đúng mã phòng</span>
-              </div>
-              <div class="hero-proof-item">
-                <strong>Biên bản</strong>
-                <span>Lưu lại toàn bộ diễn biến</span>
-              </div>
-            </div>
+            <h1 id="hero-title">Giao dịch online an toàn<br>cùng GDTG</h1>
+            <p class="hero-lead">Giữ tiền trung gian đến khi hai bên hoàn tất giao dịch.</p>
           </div>
 
           <div class="hero-workspace">
-            <div class="workspace-header">
-              <span class="workspace-status"><span class="workspace-status-dot" aria-hidden="true"></span>Hệ thống đang hoạt động</span>
-              <span class="workspace-code">GDTG / 01</span>
-            </div>
-
             <div class="quick-card" id="tao-phong" aria-labelledby="quick-title">
             <div class="quick-head">
               <div>
-                <span class="quick-kicker">Bắt đầu giao dịch</span>
                 <h2 id="quick-title">Phòng giao dịch</h2>
               </div>
               <div class="quick-tabs" role="tablist" aria-label="Tạo hoặc vào phòng">
@@ -153,7 +131,7 @@
             </div>
 
             <button class="btn btn-primary btn-lg quick-create-btn" type="button" id="home-create-btn" disabled>
-              Tạo phòng giao dịch
+              Tạo phòng
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
             </button>
             <p class="quick-hint" id="home-create-hint" role="status" hidden>Chọn vai trò của bạn để tạo phòng.</p>
@@ -170,7 +148,6 @@
               <p class="field-error" id="home-join-error" role="alert" hidden></p>
             </div>
             </div>
-            <div class="workspace-note"><span>Quy trình được ghi lại theo từng bước</span><span>Không tự động hoàn tiền</span></div>
           </div>
         </div>
       </section>
@@ -527,10 +504,6 @@
             </svg>
             <span>GDTG</span>
           </a>
-          <span class="header-divider" aria-hidden="true"></span>
-          <span class="room-header-code" id="room-header-code">Phòng giao dịch</span>
-          <span class="status" id="room-header-status" hidden><span class="status-dot" aria-hidden="true"></span><span class="status-text"></span></span>
-          <span class="conn-badge" id="room-conn" data-state="idle"><span class="conn-dot" aria-hidden="true"></span><span class="conn-text">Chưa kết nối</span></span>
         </div>
         <div class="app-header-right">
           <button class="btn btn-ghost btn-sm js-auth-login" type="button">Đăng nhập</button>
@@ -542,6 +515,15 @@
         </div>
       </div>
     </header>
+    <div class="room-context-bar">
+      <div class="room-context-inner">
+        <span class="room-context-pill"><span class="room-context-icon" aria-hidden="true">⌁</span><span class="room-header-code" id="room-header-code">Phòng giao dịch</span></span>
+        <div class="room-context-state">
+          <span class="status" id="room-header-status" hidden><span class="status-dot" aria-hidden="true"></span><span class="status-text"></span></span>
+          <span class="conn-badge" id="room-conn" data-state="idle"><span class="conn-dot" aria-hidden="true"></span><span class="conn-text">Chưa kết nối</span></span>
+        </div>
+      </div>
+    </div>
 
     <main class="room-main" id="room-main">
       <section class="state-card" id="room-loading">
@@ -553,14 +535,14 @@
       <section class="state-card" id="room-gate" hidden>
         <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>Phòng giao dịch GDTG</p>
         <h1 id="room-gate-code">Mã phòng</h1>
-        <p class="muted" id="room-gate-desc">Bạn đang mở link mời vào phòng. Nhấn “Vào phòng” để nhận vai trò còn trống. Nếu bạn đã là thành viên, hệ thống sẽ đưa bạn về đúng vai trò của mình.</p>
+        <p class="muted" id="room-gate-desc">Mở link mời vào phòng để nhận vai trò còn trống.</p>
         <p class="field-error" id="room-gate-error" role="alert" hidden></p>
         <div class="state-actions">
           <button class="btn btn-primary btn-lg" type="button" id="room-gate-join">Vào phòng</button>
           <button class="btn btn-secondary" type="button" id="room-gate-login">Đăng nhập để vào lại</button>
           <a class="btn btn-ghost" href="/" data-link-home>Về trang chủ</a>
         </div>
-        <p class="field-hint">Chỉ rời phòng khi bấm “Rời phòng”. Tải lại trang không làm bạn mất vai trò.</p>
+        <p class="field-hint">Tải lại trang không làm bạn mất vai trò.</p>
       </section>
 
       <div id="room-app" hidden></div>
