@@ -2024,7 +2024,7 @@
           <button class="link-inline copy-mini" type="button" data-copy="${esc(bank.account)}">Sao chép STK</button>
         </div>`).join("")}
     </div>
-    <p class="field-hint" style="margin-top:10px">Nội dung chuyển khoản ghi đúng mã phòng <strong>${esc(room.code)}</strong>. Tổng tiền đã gồm phí dịch vụ ${esc(formatVnd(room.fee))}. ${room.paymentMode === "real" ? "Sau khi chuyển khoản, người mua bấm báo đã chuyển để GDTG đối soát thủ công." : "Đây là chế độ demo: bấm xác nhận để mô phỏng GDTG giữ tiền, không phát sinh giao dịch thật."}</p>`;
+    <p class="field-hint" style="margin-top:10px">Nội dung chuyển khoản: <strong>${esc(room.code)}</strong>. Phí ${esc(formatVnd(room.fee))} đã gồm trong tổng. ${room.paymentMode === "real" ? "Chuyển xong, báo GDTG đối soát." : "Demo, không phát sinh tiền thật."}</p>`;
   }
 
   function drawRoomQrs(room) {
@@ -2074,9 +2074,9 @@
         <div class="hold-fact">Kết thúc dự kiến<strong>${esc(hold.endAt ? formatDateTime(hold.endAt) : "Tính từ lúc bàn giao")}</strong></div>
       </div>`;
       if (agreed) {
-        body += `<p class="field-hint" style="margin-top:10px">Điều khoản đã được hai bên xác nhận. Phí ${esc(formatVnd(hold.fee))} được trừ vào tiền người bán nhận khi tất toán. Nếu hoàn tiền do lỗi/hủy phía người bán, người mua được hoàn toàn bộ tổng đã trả và phí giam không bị thu. GDTG chỉ giữ tiền — không nhận tài khoản, mật khẩu hay thay đổi thông tin đăng nhập của bạn.</p>`;
+        body += `<p class="field-hint" style="margin-top:10px">Phí ${esc(formatVnd(hold.fee))} trừ vào tiền người bán. GDTG không nhận tài khoản hoặc mật khẩu.</p>`;
       } else {
-        body += `<p class="field-hint" style="margin-top:10px">${hold.proposedBy === role ? "Bạn đã đề xuất — chờ đối tác xác nhận điều khoản." : "Đối tác đề xuất — hãy xác nhận hoặc từ chối điều khoản trước khi thanh toán."} GDTG chỉ giữ tiền, không nhận tài khoản hay mật khẩu.</p>`;
+        body += `<p class="field-hint" style="margin-top:10px">${hold.proposedBy === role ? "Đang chờ đối tác xác nhận." : "Xác nhận hoặc từ chối trước khi thanh toán."} GDTG không nhận tài khoản/mật khẩu.</p>`;
       }
       const buttons = [];
       if (hold.status === "proposed" && hold.proposedBy !== role) {
@@ -2095,7 +2095,7 @@
         <h4>Giam account có thời hạn (tùy chọn)</h4>
         <span class="pill pill-soft">Chưa thỏa thuận</span>
       </div>`;
-      body += `<p class="field-hint">Đề xuất thời gian giam account trước khi thanh toán. Hai bên phải cùng xác nhận điều khoản; thời gian bắt đầu tính từ lúc người bán bàn giao và kết thúc sau số ngày đã chọn.</p>
+      body += `<p class="field-hint">Hai bên xác nhận thời hạn trước khi thanh toán. Tính từ lúc bàn giao.</p>
       <div class="hold-form-row" style="margin-top:10px">
         <div class="field">
           <label for="hold-days">Số ngày (7–365)</label>
@@ -2107,7 +2107,7 @@
           <span>Người bán nhận dự kiến: <strong>${esc(formatVnd((room.amount || 0) - preview.fee))}</strong></span>
         </div>
       </div>
-      <p class="field-hint" id="hold-calc-note" style="margin-top:8px">${preview.valid ? "Phí giam trừ vào tiền người bán, không cộng vào số tiền người mua trả. Phí phải nhỏ hơn giá trị giao dịch. GDTG chỉ giữ tiền, không nhận tài khoản/mật khẩu." : esc(preview.reason)}</p>
+      <p class="field-hint" id="hold-calc-note" style="margin-top:8px">${preview.valid ? "Phí trừ vào tiền người bán; không cộng vào khoản người mua trả." : esc(preview.reason)}</p>
       <div class="btn-row">
         <button class="btn btn-secondary" type="button" data-room-action="hold_propose" ${preview.valid ? "" : "disabled"}>Đề xuất giam ${esc(Number.isInteger(days) && days >= 7 ? String(days) : "")} ngày</button>
       </div>`;
@@ -2141,7 +2141,7 @@
     if (["waiting_peer", "awaiting_amount", "amount_review", "awaiting_payment"].includes(status)) {
       parts.push(`<div class="detail-section">
         <h3>Hủy giao dịch</h3>
-        <p class="field-hint">Chỉ hủy được khi chưa có khoản thanh toán được xác nhận. Cả hai bên đều có thể hủy.</p>
+        <p class="field-hint">Chỉ hủy trước khi thanh toán được xác nhận.</p>
         <div class="inline-reason">
           <input type="text" maxlength="300" data-draft="cancel-reason" value="${esc(draftVal("cancel-reason"))}" placeholder="Lý do hủy (không bắt buộc)">
           <button class="btn btn-danger-soft" type="button" data-room-action="cancel">Hủy giao dịch</button>
@@ -2152,7 +2152,7 @@
       if (role === "buyer") {
         parts.push(`<div class="detail-section">
           <h3>Đề nghị hủy đơn</h3>
-          <p class="field-hint">Người mua có thể đề xuất hủy; người bán cần đồng ý. Nếu người bán đồng ý hoặc hoàn tiền, toàn bộ tổng người mua đã trả sẽ được hoàn.</p>
+          <p class="field-hint">Người bán cần đồng ý. Nếu hủy, người mua được hoàn đủ.</p>
           <div class="inline-reason">
             <input type="text" maxlength="300" data-draft="cancel-request-reason" value="${esc(draftVal("cancel-request-reason"))}" placeholder="Lý do đề nghị hủy">
             <button class="btn btn-secondary" type="button" data-room-action="request_cancel">Đề nghị hủy</button>
@@ -2162,7 +2162,7 @@
       if (role === "seller") {
         parts.push(`<div class="detail-section">
           <h3>Hoàn tiền &amp; rút khỏi giao dịch</h3>
-          <p class="field-hint">Người bán chủ động hủy: người mua được hoàn toàn bộ tổng đã trả, phí giam account không bị thu.</p>
+          <p class="field-hint">Người mua được hoàn đủ; không thu phí giam.</p>
           <div class="inline-reason">
             <input type="text" maxlength="300" data-draft="refund-cancel-reason" value="${esc(draftVal("refund-cancel-reason"))}" placeholder="Lý do hoàn tiền">
             <button class="btn btn-danger-soft" type="button" data-room-action="refund_cancel">Hoàn tiền &amp; hủy</button>
@@ -2171,7 +2171,7 @@
       }
       parts.push(`<div class="detail-section">
         <h3>Khiếu nại</h3>
-        <p class="field-hint">Mở khiếu nại khiến giao dịch tạm đóng băng để quản trị viên xem xét. Không tự động hoàn tiền hay tất toán.</p>
+        <p class="field-hint">Khiếu nại sẽ đóng băng giao dịch để admin xem xét.</p>
         <div class="inline-reason">
           <input type="text" maxlength="500" data-draft="dispute-reason" value="${esc(draftVal("dispute-reason"))}" placeholder="Mô tả vấn đề">
           <button class="btn btn-danger-soft" type="button" data-room-action="dispute">Mở khiếu nại</button>
@@ -2200,14 +2200,14 @@
     }
     if (!parts.length) return "";
     return `<div class="card timeline-card">
-      <div class="card-head"><div><h3>Hủy &amp; tranh chấp</h3><p class="muted">Các lựa chọn cần cân nhắc kỹ</p></div></div>
+      <div class="card-head"><div><h3>Hủy &amp; tranh chấp</h3></div></div>
       ${parts.join("")}
     </div>`;
   }
 
   function disputeEvidenceListHtml(dispute) {
     const evidence = dispute && Array.isArray(dispute.evidence) ? dispute.evidence : [];
-    if (!evidence.length) return `<p class="field-hint" style="margin-top:10px">Chưa có bằng chứng nào được gửi. Hai bên có thể gửi nội dung và ảnh minh chứng bên dưới.</p>`;
+    if (!evidence.length) return `<p class="field-hint" style="margin-top:10px">Chưa có bằng chứng.</p>`;
     return `<div class="evidence-list">${evidence.map((ev) => {
       const images = Array.isArray(ev.images) ? ev.images : [];
       return `<div class="evidence-item">
@@ -2232,7 +2232,7 @@
       </div>`).join("");
     return `<div class="detail-section evidence-form">
       <h3>Gửi bằng chứng của bạn</h3>
-      <p class="field-hint">Cả hai bên đều có thể gửi bằng chứng nhiều lần. Nội dung và ảnh được lưu vào biên bản; ảnh tự nén dưới 180KB, tối đa 4 ảnh mỗi lần.</p>
+      <p class="field-hint">Tối đa 4 ảnh mỗi lần. Bằng chứng được lưu vào biên bản.</p>
       <div class="field">
         <label for="evidence-text">Nội dung bằng chứng</label>
         <textarea id="evidence-text" rows="3" maxlength="1000" data-draft="evidence-text" placeholder="Mô tả vấn đề, thông tin bàn giao, cam kết...">${esc(draftVal("evidence-text"))}</textarea>
@@ -2246,7 +2246,7 @@
         </label>
         <button class="btn btn-primary" type="button" data-room-action="submit_evidence" ${imageBusy ? "disabled" : ""}>Gửi bằng chứng</button>
       </div>
-      <p class="field-hint" style="margin-top:8px">Bằng chứng đã gửi không sửa/xóa được và là một phần biên bản giao dịch.</p>
+      <p class="field-hint" style="margin-top:8px">Đã gửi thì không thể sửa hoặc xóa.</p>
     </div>`;
   }
 
@@ -2257,7 +2257,7 @@
     if (status === "waiting_peer") {
       cards.push(`<div class="card action-card action-card-primary">
         <div class="card-head">
-          <div><h3>Mời đối tác vào phòng</h3><p>Bạn đang tạo phòng với vai trò ${esc(roleLabel(room.creatorRole || role))}. Gửi mã phòng hoặc link mời cho đối tác để họ vào phòng.</p></div>
+          <div><h3>Mời đối tác</h3><p>Bạn là ${esc(roleLabel(room.creatorRole || role))}. Gửi mã hoặc link phòng.</p></div>
           <span class="pill pill-warning">Chờ đối tác</span>
         </div>
         <div class="ledger"><div class="ledger-row is-total"><dt>Mã phòng</dt><i class="leader"></i><dd class="num" style="font-family:var(--font-mono);letter-spacing:.06em">${esc(room.code)}</dd></div></div>
@@ -2265,7 +2265,7 @@
           <button class="btn btn-primary" type="button" data-copy="${esc(room.code)}">Sao chép mã phòng</button>
           <button class="btn btn-secondary" type="button" data-copy-link="${esc(room.code)}">Sao chép link mời</button>
         </div>
-        <p class="field-hint" style="margin-top:10px">Đối tác vào bằng mã/link sẽ nhận vai trò còn trống (${esc(roleLabel(role === "buyer" ? "seller" : "buyer"))}). ${room.creatorRole === "buyer" ? "Sau khi đủ hai người, người bán sẽ nhập số tiền." : "Sau khi đủ hai người, bạn sẽ nhập số tiền để người mua xác nhận."}</p>
+        <p class="field-hint" style="margin-top:10px">Đối tác nhận vai ${esc(roleLabel(role === "buyer" ? "seller" : "buyer"))}.</p>
       </div>`);
     } else if (status === "awaiting_amount") {
       if (role === "seller") {
@@ -2273,7 +2273,7 @@
         const amountDisplay = amountRaw ? numberFormat.format(Number(amountRaw)) : "";
         cards.push(`<div class="card action-card action-card-primary">
           <div class="card-head">
-            <div><h3>Nhập số tiền giao dịch</h3><p>Chỉ người bán nhập số tiền. Người mua sẽ kiểm tra và xác nhận trước khi thanh toán.</p></div>
+            <div><h3>Nhập số tiền</h3><p>Người bán nhập giá; người mua sẽ duyệt.</p></div>
           </div>
           ${room.amountReviewReason ? banner("is-warn", "!", `<strong>Người mua yêu cầu chỉnh lại số tiền:</strong> ${esc(room.amountReviewReason)}`) : ""}
           <div class="field" style="margin-top:12px">
@@ -2284,23 +2284,23 @@
             <label for="set-amount-desc">Mô tả giao dịch (không bắt buộc)</label>
             <input id="set-amount-desc" type="text" maxlength="200" autocomplete="off" data-draft="amount-desc" value="${esc(draftVal("amount-desc", room.desc || ""))}" placeholder="Ví dụ: tài khoản game, thiết kế logo...">
           </div>
-          <p class="field-hint" id="set-amount-hint">${room.amount ? `Số tiền trước đó: ${esc(formatVnd(room.amount))}. ` : ""}Phí dịch vụ được tính theo bảng phí và cộng vào số tiền người mua thanh toán.</p>
+          <p class="field-hint" id="set-amount-hint">${room.amount ? `Giá trước: ${esc(formatVnd(room.amount))}. ` : ""}Phí sẽ cộng vào tổng người mua trả.</p>
           <div class="btn-row">
             <button class="btn btn-primary" type="button" data-room-action="set_amount">Gửi số tiền cho người mua</button>
           </div>
         </div>`);
       } else {
         cards.push(`<div class="card action-card">
-          <div class="card-head"><div><h3>Chờ người bán nhập số tiền</h3><p>Người bán đang chuẩn bị số tiền. Bạn sẽ nhận được cập nhật ngay khi họ gửi.</p></div><span class="pill pill-warning">Chờ số tiền</span></div>
+          <div class="card-head"><div><h3>Chờ người bán nhập giá</h3><p>Bạn sẽ duyệt trước khi thanh toán.</p></div><span class="pill pill-warning">Chờ giá</span></div>
           ${room.amountReviewReason ? banner("is-warn", "!", `<strong>Bạn đã yêu cầu chỉnh lại số tiền:</strong> ${esc(room.amountReviewReason)}`) : ""}
-          <p class="field-hint" style="margin-top:10px">Chưa có khoản thanh toán nào được thực hiện. Chỉ sau khi bạn xác nhận số tiền thì phòng mới chuyển sang bước thanh toán.</p>
+          <p class="field-hint" style="margin-top:10px">Chưa có khoản thanh toán nào.</p>
         </div>`);
       }
     } else if (status === "amount_review") {
       if (role === "buyer") {
         cards.push(`<div class="card action-card action-card-primary">
           <div class="card-head">
-            <div><h3>Xác nhận số tiền</h3><p>Kiểm tra kỹ số tiền, phí dịch vụ và mô tả trước khi xác nhận. Sau khi xác nhận, số tiền sẽ bị khóa.</p></div>
+            <div><h3>Duyệt số tiền</h3><p>Kiểm tra giá và phí. Sau khi duyệt, số tiền sẽ khóa.</p></div>
             <span class="pill pill-warning">Chờ bạn xác nhận</span>
           </div>
           <div class="ledger">
@@ -2318,19 +2318,19 @@
               <input type="text" maxlength="300" data-draft="amount-change-reason" value="${esc(draftVal("amount-change-reason"))}" placeholder="Lý do cần chỉnh lại số tiền">
               <button class="btn btn-secondary" type="button" data-room-action="request_amount_change">Yêu cầu chỉnh lại</button>
             </div>
-            <p class="field-hint" style="margin-top:8px">Phòng sẽ quay lại bước người bán nhập số tiền. Số tiền chỉ được khóa sau khi bạn xác nhận.</p>
+            <p class="field-hint" style="margin-top:8px">Yêu cầu chỉnh sẽ trả giá về người bán.</p>
           </div>
         </div>`);
       } else {
         cards.push(`<div class="card action-card">
           <div class="card-head"><div><h3>Đã gửi số tiền — chờ người mua xác nhận</h3><p>Người mua đang kiểm tra số tiền ${esc(formatVnd(room.amount))} (tổng thanh toán ${esc(formatVnd(room.total))}).</p></div><span class="pill pill-warning">Chờ xác nhận</span></div>
-          <p class="field-hint">Nếu người mua yêu cầu chỉnh lại, phòng sẽ quay lại bước nhập số tiền. Bạn có thể rút thỏa thuận giam account (nếu có) trước khi người mua xác nhận.</p>
+          <p class="field-hint">Bạn có thể rút thỏa thuận giam trước khi giá được duyệt.</p>
         </div>`);
       }
     } else if (status === "awaiting_payment") {
       cards.push(`<div class="card action-card action-card-primary">
         <div class="card-head">
-          <div><h3>Thanh toán ${esc(formatVnd(room.total))}</h3><p>Số tiền đã được khóa. Quét VietQR hoặc chuyển khoản đúng nội dung là mã phòng.</p></div>
+          <div><h3>Thanh toán ${esc(formatVnd(room.total))}</h3><p>Quét QR, nhập nội dung là mã phòng.</p></div>
           <span class="pill pill-warning">Chờ thanh toán</span>
         </div>
         ${paymentQrHtml(room)}
@@ -2339,12 +2339,12 @@
             ? room.paymentMode === "real"
               ? `<button class="btn btn-primary btn-lg" type="button" data-room-action="report_payment">Tôi đã chuyển khoản</button>`
               : `<button class="btn btn-primary btn-lg" type="button" data-room-action="pay">Xác nhận thanh toán (demo)</button>`
-            : `<span class="field-hint">Đang chờ người mua thanh toán ${esc(formatVnd(room.total))}. Bạn chưa cần làm gì ở bước này.</span>`}
+            : `<span class="field-hint">Chờ người mua thanh toán ${esc(formatVnd(room.total))}.</span>`}
         </div>
-        ${role === "buyer" ? `<p class="field-hint" style="margin-top:10px">${room.paymentMode === "real" ? "Sau khi chuyển khoản thành công, bấm nút trên để báo GDTG đối soát. Không tự hủy được sau khi đã báo chuyển khoản." : "Chế độ demo mô phỏng việc GDTG giữ tiền ngay sau một lần bấm. Không có giao dịch tiền thật nào diễn ra."}</p>` : ""}
+        ${role === "buyer" ? `<p class="field-hint" style="margin-top:10px">${room.paymentMode === "real" ? "Chuyển xong, báo GDTG đối soát. Không thể tự hủy sau khi báo." : "Demo: xác nhận để mô phỏng việc giữ tiền. Không chuyển tiền thật."}</p>` : ""}
       </div>`);
     } else if (status === "payment_reported") {
-      cards.push(banner("is-warn", "…", `<strong>Đang chờ GDTG đối soát thanh toán.</strong> ${role === "buyer" ? "Bạn đã báo chuyển khoản " : "Người mua đã báo chuyển khoản "}${esc(formatVnd(room.total))}. Quản trị viên sẽ kiểm tra và xác nhận thủ công; hệ thống không tự động xác nhận và không tự hủy.`));
+      cards.push(banner("is-warn", "…", `<strong>Đang đối soát.</strong> ${role === "buyer" ? "Bạn đã báo chuyển " : "Người mua đã báo chuyển "}${esc(formatVnd(room.total))}.`));
     } else if (status === "held") {
       if (role === "seller") {
         const previewHtml = deliveryImages.map((img, idx) => `
@@ -2355,7 +2355,7 @@
           </div>`).join("");
         cards.push(`<div class="card action-card action-card-primary">
           <div class="card-head">
-            <div><h3>Gửi bàn giao</h3><p>GDTG đang giữ ${esc(formatVnd(room.total))}. Gửi nội dung bàn giao và tối đa 4 ảnh minh chứng.</p></div>
+            <div><h3>Gửi bàn giao</h3><p>Đang giữ ${esc(formatVnd(room.total))}. Tối đa 4 ảnh.</p></div>
             ${deadlineChip("delivery", room.deliveryDueAt, "Hạn bàn giao 24h")}
           </div>
           <div class="field">
@@ -2371,18 +2371,18 @@
             </label>
             <button class="btn btn-primary" type="button" data-room-action="deliver" ${imageBusy ? "disabled" : ""}>Gửi bàn giao</button>
           </div>
-          <p class="field-hint" style="margin-top:8px">Ảnh được nén tự động dưới 180KB mỗi ảnh. Sau khi gửi, nội dung bàn giao sẽ hiện cho người mua kiểm tra. Nếu quá 24 giờ chưa bàn giao, người mua có thể yêu cầu admin can thiệp — hệ thống không tự động hoàn tiền.</p>
+          <p class="field-hint" style="margin-top:8px">Ảnh tự nén dưới 180KB. Quá 24 giờ, người mua có thể yêu cầu admin xem xét.</p>
         </div>`);
       } else {
         const overdue = isPast(room.deliveryDueAt);
         cards.push(`<div class="card action-card action-card-primary">
           <div class="card-head">
-            <div><h3>Chờ người bán bàn giao</h3><p>GDTG đang giữ ${esc(formatVnd(room.total))}. Khi người bán gửi bàn giao, bạn sẽ kiểm tra và xác nhận hoặc mở khiếu nại.</p></div>
+            <div><h3>Chờ người bán bàn giao</h3><p>Đang giữ ${esc(formatVnd(room.total))}.</p></div>
             ${deadlineChip("delivery", room.deliveryDueAt, "Hạn bàn giao 24h")}
           </div>
           ${room.interventionRequestedAt
-            ? banner("is-info", "i", `<strong>Đã gửi yêu cầu admin can thiệp lúc ${esc(formatDateTime(room.interventionRequestedAt))}.</strong> Quản trị viên sẽ xem xét thủ công; chưa có khoản tiền nào được tự động hoàn hay chuyển.`)
-            : `<p class="field-hint">${overdue ? "Đã quá 24 giờ kể từ khi GDTG giữ tiền mà chưa có bàn giao. Bạn có thể yêu cầu admin can thiệp." : "Nút yêu cầu admin can thiệp sẽ mở khi quá 24 giờ bàn giao. Hết hạn không tự động hoàn tiền hay tự động hủy."}</p>
+            ? banner("is-info", "i", `<strong>Đã gửi yêu cầu lúc ${esc(formatDateTime(room.interventionRequestedAt))}.</strong> Admin sẽ xem xét.`)
+            : `<p class="field-hint">${overdue ? "Đã quá hạn. Bạn có thể yêu cầu admin xem xét." : "Quá 24 giờ, bạn có thể yêu cầu admin xem xét."}</p>
                <div class="btn-row">
                  <button class="btn btn-secondary" type="button" data-room-action="request_intervention" ${overdue ? "" : "disabled"}>Yêu cầu admin can thiệp</button>
                </div>`}
@@ -2397,7 +2397,7 @@
         const hold = room.hold && room.hold.status === "agreed" ? room.hold : null;
         cards.push(`<div class="card action-card action-card-primary">
           <div class="card-head">
-            <div><h3>Kiểm tra &amp; xác nhận</h3><p>Chỉ xác nhận khi bạn đã nhận đúng thứ đã thỏa thuận. Xác nhận sẽ chuyển giao dịch sang bước GDTG tất toán cho người bán.</p></div>
+            <div><h3>Kiểm tra &amp; xác nhận</h3><p>Xác nhận nếu hàng đúng thỏa thuận.</p></div>
             ${deadlineChip("inspection", room.inspectionDueAt, "Hạn kiểm tra 24h")}
           </div>
           ${hold ? `<div class="hold-calc-box">
@@ -2405,8 +2405,8 @@
             <span>Phí giam trừ người bán: <strong>${esc(formatVnd(hold.fee))}</strong></span>
             <span>Kết thúc dự kiến: <strong>${esc(formatDateTime(hold.endAt))}</strong></span>
           </div>
-          <p class="field-hint" style="margin-top:8px">Bạn có thể xác nhận sớm; phí giam account ${esc(formatVnd(hold.fee))} vẫn được khấu trừ vào tiền người bán theo điều khoản đã thỏa thuận. Nếu quá thời hạn giam, người bán có thể gửi yêu cầu GDTG xét — hệ thống không tự động tất toán.</p>
-          <div class="btn-row">${deadlineChip("holdEnd", hold.endAt, "Hết hạn giam")}</div>` : `<p class="field-hint">Nếu quá 24 giờ kiểm tra mà bạn chưa xác nhận, người bán có thể gửi yêu cầu GDTG xét. Hệ thống không tự động chuyển tiền cho người bán.</p>`}
+          <p class="field-hint" style="margin-top:8px">Phí giam ${esc(formatVnd(hold.fee))} vẫn trừ vào tiền người bán nếu xác nhận sớm.</p>
+          <div class="btn-row">${deadlineChip("holdEnd", hold.endAt, "Hết hạn giam")}</div>` : `<p class="field-hint">Sau 24 giờ, người bán có thể yêu cầu admin xem xét.</p>`}
           <div class="btn-row">
             <button class="btn btn-primary btn-lg" type="button" data-room-action="confirm">Xác nhận đã nhận hàng</button>
             <button class="btn btn-secondary" type="button" data-room-action="request_cancel">Đề nghị hủy đơn</button>
@@ -2418,14 +2418,14 @@
         const canRelease = allowedAt && isPast(allowedAt);
         cards.push(`<div class="card action-card action-card-primary">
           <div class="card-head">
-            <div><h3>Chờ người mua kiểm tra</h3><p>Người mua đang kiểm tra hàng bàn giao. Bạn có thể mở khiếu nại hoặc hoàn tiền trong lúc chờ.</p></div>
+            <div><h3>Chờ người mua kiểm tra</h3><p>Đã bàn giao. Chờ người mua xác nhận.</p></div>
             ${deadlineChip(hold ? "holdEnd" : "inspection", allowedAt, hold ? "Hết hạn giam" : "Hạn kiểm tra 24h")}
           </div>
           ${room.releaseRequestedAt
-            ? banner("is-info", "i", `<strong>Đã gửi yêu cầu GDTG xét lúc ${esc(formatDateTime(room.releaseRequestedAt))}.</strong> Quản trị viên sẽ đối soát thủ công; hệ thống không tự động chuyển tiền.`)
+            ? banner("is-info", "i", `<strong>Đã gửi yêu cầu lúc ${esc(formatDateTime(room.releaseRequestedAt))}.</strong> Admin sẽ xem xét.`)
             : `<p class="field-hint">${hold
-                ? `Thời gian giam account ${esc(String(hold.days))} ngày bắt đầu từ ${esc(formatDateTime(hold.startAt))}. Sau khi hết hạn (${esc(formatDateTime(hold.endAt))}), bạn có thể yêu cầu GDTG xét để tất toán ${esc(formatVnd((room.amount || 0) - hold.fee))}.`
-                : "Sau khi quá 24 giờ kiểm tra, bạn có thể gửi yêu cầu GDTG xét. Hệ thống không tự động tất toán."}</p>
+                ? `Giam ${esc(String(hold.days))} ngày · hết hạn ${esc(formatDateTime(hold.endAt))}.`
+                : "Sau 24 giờ, bạn có thể yêu cầu admin xem xét."}</p>
               <div class="btn-row">
                 <button class="btn btn-secondary" type="button" data-room-action="request_release" ${canRelease ? "" : "disabled"}>Yêu cầu GDTG xét</button>
               </div>`}
@@ -2452,7 +2452,7 @@
             <div class="ledger-row is-total"><dt>GDTG giữ lại</dt><i class="leader"></i><dd class="num">${esc(formatVnd(resolution.platformRetained))}</dd></div>
           </div>
           ${resolution.note ? `<p class="field-hint" style="margin-top:10px">Lý do phân xử: ${esc(resolution.note)}</p>` : ""}
-          <p class="field-hint" style="margin-top:10px">Hoàn tiền người mua: <strong>${esc(refundState)}</strong>${refund && refund.paidAt ? ` lúc ${esc(formatDateTime(refund.paidAt))}` : ""} · Tất toán người bán: <strong>${esc(payoutState)}</strong>${payout.paidAt ? ` lúc ${esc(formatDateTime(payout.paidAt))}` : ""}.</p>
+          <p class="field-hint" style="margin-top:10px">Hoàn: <strong>${esc(refundState)}</strong> · Tất toán: <strong>${esc(payoutState)}</strong></p>
           ${role === "buyer" && refund && refund.bank && refund.bank.accountNumber ? bankSummaryHtml({ ...refund.bank, bankName: refund.bank.bankName || refund.bank.bankBin, status: refund.status }) : ""}
           ${role === "seller" && payout.accountNumber ? bankSummaryHtml({ ...payout, bankName: payout.bankName || payout.bankBin, status: payout.status }) : ""}
           ${role === "buyer" && refund && refund.status === "pending" ? `<p class="field-hint" style="margin-top:10px">Gửi hoặc cập nhật thông tin nhận hoàn tiền bên dưới để GDTG chuyển khoản thủ công.</p>` : ""}
@@ -2472,7 +2472,7 @@
             ${room.hold && room.hold.status === "agreed" ? `<div class="ledger-row"><dt>Phí giam account (trừ người bán)</dt><i class="leader"></i><dd class="num">−${esc(formatVnd(room.hold.fee))}</dd></div>` : ""}
             <div class="ledger-row is-total"><dt>Người bán nhận</dt><i class="leader"></i><dd class="num">${esc(formatVnd(payoutAmount))}</dd></div>
           </div>
-          <p class="field-hint" style="margin-top:10px">GDTG tất toán thủ công cho người bán. Trạng thái tất toán: <strong>${esc(payout.status === "paid" ? "Đã chuyển" : payout.status === "pending" ? "Chờ chuyển" : "Chưa gửi thông tin nhận tiền")}</strong>${payout.paidAt ? ` lúc ${esc(formatDateTime(payout.paidAt))}` : ""}.</p>
+          <p class="field-hint" style="margin-top:10px">Tất toán: <strong>${esc(payout.status === "paid" ? "Đã chuyển" : payout.status === "pending" ? "Chờ chuyển" : "Chưa gửi thông tin")}</strong>${payout.paidAt ? ` · ${esc(formatDateTime(payout.paidAt))}` : ""}</p>
           ${role === "seller" && payout.accountNumber ? bankSummaryHtml({ ...payout, bankName: payout.bankName || payout.bankBin, status: payout.status }) : ""}
           ${role === "buyer" && payout.paidAt ? `<p class="field-hint" style="margin-top:6px">GDTG đã xác nhận chuyển tiền cho người bán lúc ${esc(formatDateTime(payout.paidAt))}.</p>` : ""}
           ${role === "seller" && payout.status !== "paid" ? `<p class="field-hint" style="margin-top:10px">Gửi hoặc cập nhật thông tin ngân hàng bên dưới để GDTG chuyển khoản thủ công.</p>` : ""}
@@ -2485,7 +2485,7 @@
         <div class="card-head"><div><h3>Giao dịch đang khiếu nại</h3><p>Mở bởi ${esc(roleLabel(d.by))} lúc ${esc(formatDateTime(d.at))}</p></div><span class="pill pill-danger">Đang khiếu nại</span></div>
         <div class="delivery-text">${esc(d.reason || "Không ghi lý do")}</div>
         ${disputeEvidenceListHtml(d)}
-        <p class="field-hint" style="margin-top:10px">Giao dịch tạm đóng băng để quản trị viên xem xét biên bản, ảnh bàn giao, bằng chứng và lịch sử trò chuyện. Quản trị viên có thể hoàn tiền, tất toán hoặc chia tiền thủ công; hệ thống không tự động xử lý.</p>
+        <p class="field-hint" style="margin-top:10px">Giao dịch đã đóng băng. Admin sẽ xem bằng chứng và quyết định xử lý.</p>
       </div>`);
       cards.push(`<div class="card action-card">${disputeEvidenceFormHtml()}</div>`);
     } else if (status === "cancel_requested") {
@@ -2494,7 +2494,7 @@
         cards.push(`<div class="card action-card action-card-warn">
           <div class="card-head"><div><h3>Người mua đề nghị hủy</h3><p>Gửi lúc ${esc(formatDateTime(req.at))}</p></div><span class="pill pill-warning">Chờ bạn phản hồi</span></div>
           <div class="delivery-text">${esc(req.reason || "Không ghi lý do")}</div>
-          <p class="field-hint" style="margin-top:10px">Nếu bạn đồng ý hủy, giao dịch chuyển sang hoàn tiền: người mua được hoàn toàn bộ ${esc(formatVnd(room.total))}, phí giam account không bị thu. Nếu từ chối, giao dịch tiếp tục ở trạng thái trước đó.</p>
+          <p class="field-hint" style="margin-top:10px">Đồng ý để hoàn ${esc(formatVnd(room.total))}; từ chối để tiếp tục giao dịch.</p>
           <div class="btn-row">
             <button class="btn btn-danger-soft" type="button" data-room-action="approve_cancel">Đồng ý hủy &amp; hoàn tiền</button>
             <button class="btn btn-secondary" type="button" data-room-action="reject_cancel">Từ chối hủy</button>
@@ -2504,7 +2504,7 @@
         cards.push(`<div class="card action-card action-card-warn">
           <div class="card-head"><div><h3>Đã gửi đề nghị hủy</h3><p>Gửi lúc ${esc(formatDateTime(req.at))}</p></div><span class="pill pill-warning">Chờ người bán</span></div>
           <div class="delivery-text">${esc(req.reason || "Không ghi lý do")}</div>
-          <p class="field-hint" style="margin-top:10px">Người bán có thể đồng ý hủy (GDTG hoàn toàn bộ ${esc(formatVnd(room.total))}) hoặc từ chối để giao dịch tiếp tục.</p>
+          <p class="field-hint" style="margin-top:10px">Chờ người bán đồng ý hoặc từ chối.</p>
         </div>`);
       }
     } else if (status === "cancelled") {
@@ -2660,7 +2660,7 @@
   }
   function chatEntriesHtml(room, role) {
     const items = chatTimelineItems(room);
-    if (!items.length) return `<p class="chat-empty">Chưa có tin nhắn hay diễn biến nào. Hãy gửi lời chào để bắt đầu trao đổi.</p>`;
+    if (!items.length) return `<p class="chat-empty">Chưa có tin nhắn</p>`;
     return items.map((it) => it.kind === "event" ? chatEventHtml(it.data) : chatMessageHtml(it.data, role)).join("");
   }
   function chatViewHtml(room, role) {
@@ -2688,7 +2688,7 @@
           <input id="chat-input" type="text" maxlength="500" autocomplete="off" data-draft="chat-text" value="${esc(draftVal("chat-text"))}" placeholder="${closed ? "Phòng đã hủy — không thể gửi tin nhắn" : "Nhập tin nhắn..."}" ${closed ? "disabled" : ""}>
           <button class="btn btn-primary" type="button" data-room-action="send_chat" ${closed || imageBusy ? "disabled" : ""}>Gửi</button>
         </div>
-        <p class="field-hint">${closed ? "Phòng đã hủy: bạn vẫn xem được lịch sử và tải biên bản." : "Tối đa 500 ký tự và 1 ảnh mỗi tin nhắn (ảnh tự nén dưới 180KB)."} Enter để gửi nhanh.</p>
+        <p class="field-hint">${closed ? "Phòng đã hủy" : "500 ký tự · 1 ảnh/tin nhắn"}</p>
       </div>
     </div>`;
   }
@@ -2919,7 +2919,7 @@
       ${disputeEvidence}
       <div class="transcript-section"><h3>Nhật ký hệ thống</h3><pre>${esc(transcriptTimelineText(t))}</pre></div>
       <div class="transcript-section"><h3>Trao đổi trong phòng</h3><pre>${esc(transcriptMessagesText(t))}</pre></div>
-      <p class="field-hint" style="margin-top:12px">Mã SHA-256 được máy chủ tính trên nội dung biên bản. Tải bản .json để đối chiếu đầy đủ ảnh, mã băm từng ảnh và dữ liệu gốc.</p>`;
+      <p class="field-hint" style="margin-top:12px">Bản .json gồm dữ liệu đầy đủ và mã băm ảnh.</p>`;
   }
   async function openTranscriptDialog() {
     const dialog = $("#dialog-transcript");
