@@ -1773,6 +1773,24 @@ body { background: var(--bg); color: var(--ink); font-size: 15px; }
   color: var(--accent-strong);
   box-shadow: 0 1px 4px rgba(21, 85, 178, 0.12);
 }
+.btn-primary,
+.header-actions .btn-primary,
+.mobile-actions .js-scroll-create,
+.room-main .btn-primary {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+  color: #fff;
+  box-shadow: none;
+}
+.btn-primary:hover,
+.header-actions .btn-primary:hover,
+.mobile-actions .js-scroll-create:hover,
+.room-main .btn-primary:hover { background: var(--dark-hover); border-color: var(--dark-hover); }
+.quick-create-btn:disabled {
+  background: #dce9f8;
+  border-color: #dce9f8;
+  color: #5e7492;
+}
 .role-option[aria-pressed="true"] {
   border-color: var(--accent-line);
   background: var(--accent-soft);
@@ -1786,6 +1804,26 @@ body { background: var(--bg); color: var(--ink); font-size: 15px; }
 }
 
 @media (max-width: 760px) {
+  .room-navigation { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  .room-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .room-main .room-tab,
+  .room-main .room-tab-transcript { min-height: 42px; font-size: 12px; }
+  .room-main .inline-reason {
+    grid-template-columns: minmax(0, 1fr) minmax(104px, auto);
+    align-items: center;
+  }
+  .room-main .inline-reason input { min-width: 0; }
+  .room-main .inline-reason .btn {
+    width: auto;
+    max-width: 148px;
+    min-height: 40px;
+    padding: 8px 12px;
+    white-space: normal;
+    line-height: 1.2;
+  }
+  .room-main .room-hero-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .room-main .room-hero-actions .btn { width: 100%; min-width: 0; }
+  .room-main .room-hero-actions .spacer { display: none; }
   .room-main .btn {
     min-height: 38px;
     padding: 8px 14px;
@@ -1814,4 +1852,29 @@ body { background: var(--bg); color: var(--ink); font-size: 15px; }
   .room-main .room-tab,
   .room-main .room-tab-transcript { border-radius: 999px; }
   #room-leave-btn { border-radius: 999px; }
+}
+
+@media (max-width: 380px) {
+  .quick-head { align-items: stretch; flex-direction: column; gap: 8px; }
+  .quick-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  .quick-tabs button { white-space: nowrap; }
+  .fees-grid, .hold-grid { grid-template-columns: minmax(0, 1fr); }
+  .fees-grid > *, .hold-grid > * { min-width: 0; }
+  .fee-card { min-width: 0; padding: 16px; }
+  .fee-table { table-layout: fixed; font-size: 12px; }
+}
+
+/* Small frosted surfaces; no animated filters or full-screen blur layers. */
+@supports ((backdrop-filter: blur(8px)) or (-webkit-backdrop-filter: blur(8px))) {
+  .site-header,
+  .app-header {
+    background: rgba(247, 250, 255, 0.84);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+  .room-navigation {
+    background: rgba(242, 246, 252, 0.88);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+  }
 }

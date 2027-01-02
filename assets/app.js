@@ -829,7 +829,7 @@
   let myRole = null;
   let myToken = null;
   let attached = false;
-  let autoResumeBusy = false;
+  let autoResumePromise = null;
   let autoAccountTriedFor = "";
 
   function sendWs(payload) {
@@ -872,7 +872,7 @@
     window.clearTimeout(p.timer);
     if (error) p.reject(error);
   }
-  function wsRequest(message, kind, timeoutMs = 12000) {
+  function wsRequest(message, kind, timeoutMs = 12000, isStillCurrent = null) {
     if (pendingRequest) return Promise.reject(new Error("Đang xử lý một yêu cầu khác. Hãy chờ một chút."));
     return new Promise((resolve, reject) => {
       if (!sendWs(message)) {
@@ -881,15 +881,27 @@
       }
       const timer = window.setTimeout(() => {
         if (!pendingRequest || pendingRequest.kind !== kind) return;
+        const timedOutSocket = socket;
         pendingRequest = null;
+        socket = null;
+        socketReady = false;
+        attached = false;
         reject(new Error("Máy chủ không phản hồi. Hãy thử lại."));
+        setConnStatus("offline");
+        if (timedOutSocket && timedOutSocket.readyState < WebSocket.CLOSING) {
+          try { timedOutSocket.close(4001, "request timeout"); } catch { /* ignore */ }
+        }
+        renderCurrentRoomIfVisible();
+        updateLiveBar();
+        scheduleReconnect();
       }, timeoutMs);
-      pendingRequest = { kind, resolve, reject, timer };
+      pendingRequest = { kind, resolve, reject, timer, isStillCurrent };
     });
   }
   function scheduleReconnect() {
     if (reconnectTimer || !liveEnabled || sessionReplaced) return;
-    if (!currentRoom && !getActiveRoomSession()) return;
+    const routeSession = currentRoute && currentRoute.name === "room" ? getRoomSession(currentRoute.code) : null;
+    if (!currentRoom && !getActiveRoomSession() && !routeSession) return;
     reconnectTimer = window.setTimeout(() => {
       reconnectTimer = 0;
       ensureSocket().catch(() => {
@@ -926,21 +938,37 @@
       }
       socket = ws;
       let opened = false;
+      const openTimer = window.setTimeout(() => {
+        if (socket !== ws || opened) return;
+        socket = null;
+        socketPromise = null;
+        socketReady = false;
+        attached = false;
+        setConnStatus("offline");
+        try { ws.close(4001, "connection timeout"); } catch { /* ignore */ }
+        reject(new Error("Kết nối máy chủ quá lâu. Hãy kiểm tra mạng rồi thử lại."));
+        renderCurrentRoomIfVisible();
+        updateLiveBar();
+        scheduleReconnect();
+      }, 12000);
       ws.addEventListener("open", () => {
         if (socket !== ws) return;
         opened = true;
+        window.clearTimeout(openTimer);
         socketPromise = null;
         handleSocketOpen(ws);
         resolve(ws);
       }, { once: true });
       ws.addEventListener("error", () => {
         if (socket !== ws || opened) return;
+        window.clearTimeout(openTimer);
         socketPromise = null;
         setConnStatus("offline");
         reject(new Error("Không kết nối được máy chủ."));
       }, { once: true });
       ws.addEventListener("close", (event) => {
         if (socket !== ws) return;
+        window.clearTimeout(openTimer);
         const wasReplaced = sessionReplaced || event.code === 4000;
         socket = null;
         socketReady = false;
@@ -958,6 +986,7 @@
         }
       });
       ws.addEventListener("message", (event) => {
+        if (socket !== ws) return;
         let msg;
         try { msg = JSON.parse(event.data); } catch { return; }
         if (msg && typeof msg === "object") handleWsMessage(msg);
@@ -968,6 +997,14 @@
 
   function handleWsMessage(msg) {
     if (msg.type === "joined" && msg.room) {
+      if (!pendingRequest || !["create", "join", "resume", "resumeUser"].includes(pendingRequest.kind)) return;
+      if (pendingRequest.isStillCurrent && !pendingRequest.isStillCurrent()) {
+        const p = pendingRequest;
+        pendingRequest = null;
+        window.clearTimeout(p.timer);
+        p.reject(new Error("Yêu cầu vào phòng đã được hủy."));
+        return;
+      }
       applyJoined(msg);
       if (pendingRequest && ["create", "join", "resume", "resumeUser"].includes(pendingRequest.kind)) {
         const p = pendingRequest;
@@ -978,6 +1015,7 @@
       return;
     }
     if (msg.type === "room" && msg.room) {
+      if (!currentRoom || currentRoom.code !== msg.room.code) return;
       const previous = currentRoom && currentRoom.code === msg.room.code ? currentRoom : null;
       currentRoom = msg.room;
       if (!Array.isArray(currentRoom.messages)) currentRoom.messages = [];
@@ -1102,51 +1140,54 @@
     updateLiveBar();
   }
 
-  async function tryAutoResume() {
-    if (!socketReady || attached || autoResumeBusy || sessionReplaced || !liveEnabled) return;
+  function tryAutoResume() {
+    if (autoResumePromise) return autoResumePromise;
+    if (!socketReady || attached || sessionReplaced || !liveEnabled) return Promise.resolve();
     let routeCode = "";
     if (currentRoute && currentRoute.name === "room") routeCode = normalizeCode(currentRoute.code || "");
     // A deep link always wins over another room remembered on this device.
     // Otherwise opening a fresh invite can silently redirect to the old room.
     const session = routeCode ? getRoomSession(routeCode) : getActiveRoomSession();
-    if (session) {
-      autoResumeBusy = true;
-      try {
-        await resumeStoredSession(session, true);
-      } catch (error) {
-        if (routeCode && currentRoute && currentRoute.name === "room" && currentRoute.code === routeCode && !(attached && currentRoom)) {
-          showRoomGate(routeCode, error.message || "");
+    const routeAtStart = currentRoute ? { name: currentRoute.name, code: currentRoute.code } : null;
+    const isStillCurrent = () => Boolean(routeAtStart && currentRoute
+      && currentRoute.name === routeAtStart.name && currentRoute.code === routeAtStart.code);
+    const resume = async () => {
+      if (session) {
+        try {
+          await resumeStoredSession(session, true, isStillCurrent);
+        } catch (error) {
+          if (routeCode && isStillCurrent() && !(attached && currentRoom)) showRoomGate(routeCode, error.message || "");
         }
-      } finally {
-        autoResumeBusy = false;
+        return;
       }
-      return;
-    }
-    if (routeCode && routeCode.length === 8 && authUser && autoAccountTriedFor !== routeCode) {
-      autoAccountTriedFor = routeCode;
-      autoResumeBusy = true;
-      try {
-        await resumeByAccount(routeCode, true);
-      } catch (error) {
-        if (currentRoute && currentRoute.name === "room" && currentRoute.code === routeCode && !(attached && currentRoom)) {
-          showRoomGate(routeCode, "");
+      if (routeCode && routeCode.length === 8 && authUser && autoAccountTriedFor !== routeCode) {
+        autoAccountTriedFor = routeCode;
+        try {
+          await resumeByAccount(routeCode, true, isStillCurrent);
+        } catch {
+          if (isStillCurrent() && !(attached && currentRoom)) showRoomGate(routeCode, "");
         }
-      } finally {
-        autoResumeBusy = false;
       }
-    }
+    };
+    const pending = resume();
+    const tracked = pending.finally(() => {
+      if (autoResumePromise === tracked) autoResumePromise = null;
+    });
+    autoResumePromise = tracked;
+    return tracked;
   }
 
-  async function resumeStoredSession(session, silent = false) {
+  async function resumeStoredSession(session, silent = false, isStillCurrent = null) {
     if (!session || !session.code || !session.role || !session.token) throw new Error("Phiên phòng không hợp lệ.");
     if (attached && currentRoom && currentRoom.code === session.code) return currentRoom;
     await ensureSocket();
     await waitAuthSettled();
     lastRequestOrigin = session.origin || "resume";
     try {
-      const msg = await wsRequest({ type: "resume", code: session.code, role: session.role, token: session.token }, "resume");
+      const msg = await wsRequest({ type: "resume", code: session.code, role: session.role, token: session.token }, "resume", 12000, isStillCurrent);
       return msg.room;
     } catch (error) {
+      if (isStillCurrent && !isStillCurrent()) throw error;
       if (error.code === "UNAUTHORIZED" || error.code === "ROOM_NOT_FOUND") {
         removeRoomSession(session.code);
         if (error.code === "ROOM_NOT_FOUND") {
@@ -1162,7 +1203,7 @@
     }
   }
 
-  async function resumeByAccount(code, silent = false) {
+  async function resumeByAccount(code, silent = false, isStillCurrent = null) {
     const c = normalizeCode(code);
     if (!authUser) throw new Error("Hãy đăng nhập để vào lại phòng bằng tài khoản.");
     if (c.length !== 8) throw new Error("Mã phòng cần đủ 8 ký tự.");
@@ -1170,7 +1211,7 @@
     await waitAuthSettled();
     lastRequestOrigin = (getRoomSession(c) || {}).origin || "resumeUser";
     try {
-      const msg = await wsRequest({ type: "resumeUser", code: c }, "resumeUser");
+      const msg = await wsRequest({ type: "resumeUser", code: c }, "resumeUser", 12000, isStillCurrent);
       return msg.room;
     } catch (error) {
       if (!silent) toast(error.message || "Không vào lại được phòng bằng tài khoản.", "error");
@@ -1335,26 +1376,28 @@
         showRoomGate(code, "Máy chủ WebSocket chưa được cấu hình.");
         return;
       }
+      const isStillCurrent = () => currentRoute && currentRoute.name === "room" && currentRoute.code === code;
       try {
         await ensureSocket();
+        if (!isStillCurrent()) return;
         await waitAuthSettled();
+        if (!isStillCurrent()) return;
         if (attached && currentRoom && currentRoom.code === code) {
           showRoomApp();
           renderRoom();
           return;
         }
-        const local = getRoomSession(code);
-        if (local) {
-          await resumeStoredSession(local, true);
+        await tryAutoResume();
+        if (!isStillCurrent()) return;
+        if (attached && currentRoom && currentRoom.code === code) {
+          showRoomApp();
+          renderRoom();
           return;
-        }
-        if (authUser) {
-          try { await resumeByAccount(code, true); return; } catch { /* hiện cổng vào phòng */ }
         }
         if (loading) loading.hidden = true;
         showRoomGate(code, "");
       } catch (error) {
-        showRoomGate(code, error && error.message ? error.message : "");
+        if (isStillCurrent()) showRoomGate(code, error && error.message ? error.message : "");
       }
     })();
   }
