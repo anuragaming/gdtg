@@ -1104,11 +1104,11 @@
 
   async function tryAutoResume() {
     if (!socketReady || attached || autoResumeBusy || sessionReplaced || !liveEnabled) return;
-    let session = null;
     let routeCode = "";
     if (currentRoute && currentRoute.name === "room") routeCode = normalizeCode(currentRoute.code || "");
-    if (routeCode) session = getRoomSession(routeCode);
-    if (!session) session = getActiveRoomSession();
+    // A deep link always wins over another room remembered on this device.
+    // Otherwise opening a fresh invite can silently redirect to the old room.
+    const session = routeCode ? getRoomSession(routeCode) : getActiveRoomSession();
     if (session) {
       autoResumeBusy = true;
       try {
@@ -1261,7 +1261,11 @@
     if (path === "/index.html") path = "/";
     if (path === "/admin" || path.startsWith("/admin/")) return { name: "admin", code: "" };
     const match = path.match(/^\/room\/([^/]+)$/);
-    if (match) return { name: "room", code: normalizeCode(decodeURIComponent(match[1])) };
+    if (match) {
+      let code = match[1];
+      try { code = decodeURIComponent(code); } catch { /* malformed links show the normal invalid-code screen */ }
+      return { name: "room", code: normalizeCode(code) };
+    }
     if (path === "/room") return { name: "home", code: "" };
     return { name: "home", code: "" };
   }
@@ -2836,8 +2840,6 @@
         stream.innerHTML = chatEntriesHtml(currentRoom, myRole);
         stream.scrollTop = stream.scrollHeight;
       }
-      const input = $("#chat-input");
-      if (input && !input.disabled) window.setTimeout(() => { try { input.focus({ preventScroll: true }); } catch { /* ignore */ } }, 30);
     }
   }
 

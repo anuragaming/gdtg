@@ -1773,6 +1773,17 @@ body { background: var(--bg); color: var(--ink); font-size: 15px; }
   color: var(--accent-strong);
   box-shadow: 0 1px 4px rgba(21, 85, 178, 0.12);
 }
+.role-option[aria-pressed="true"] {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent-line);
+}
+.role-option[aria-pressed="true"] .role-avatar,
+.role-option[aria-pressed="true"] .role-check {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
 
 @media (max-width: 760px) {
   .room-main .btn {
@@ -1791,7 +1802,14 @@ body { background: var(--bg); color: var(--ink); font-size: 15px; }
     font-size: 13px;
   }
   .room-main .btn-row { gap: 8px; }
-  .room-main .btn-row .btn { flex: 0 1 auto; }
+  .room-main .btn-row { align-items: stretch; }
+  .room-main .btn-row > .btn,
+  .room-main .btn-row > .file-btn {
+    flex: 1 1 138px;
+    min-width: 0;
+    min-height: 40px;
+  }
+  .room-main .btn-row > .spacer { display: none; }
   .room-main .inline-reason .btn { min-height: 38px; padding-inline: 13px; }
   .room-main .room-tab,
   .room-main .room-tab-transcript { border-radius: 999px; }
