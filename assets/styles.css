@@ -1532,6 +1532,29 @@ body { background: var(--bg); color: var(--ink); font-size: 15px; }
 .progress-step .step-label { padding-left: 0; margin-top: 0; font-size: 11px; font-weight: 500; }
 .progress-step .step-sub { display: none; }
 .room-layout { grid-template-columns: minmax(0, 1.6fr) minmax(260px, .8fr); gap: 12px; margin-top: 12px; }
+.room-layout-single { display: block; max-width: 820px; margin-inline: auto; }
+.room-layout-single .room-primary { gap: 10px; }
+.room-layout-single .action-card { border-radius: 22px; }
+.room-layout-single .action-card .card-head p { display: none; }
+.room-layout-single .action-card .card-head > .pill { display: none; }
+.room-layout-single .action-card .card-head { margin-bottom: 18px; }
+.room-layout-single .timeline-card {
+  margin-top: 0;
+  padding: 14px 4px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.room-layout-single .timeline-card .card-head { margin-bottom: 8px; }
+.room-layout-single .timeline-card .card-head h3 { font-size: 12px; font-weight: 500; color: var(--ink-3); }
+.room-layout-single .timeline-card .card-head .card-kicker { display: none; }
+.room-layout-single .timeline-card .detail-section { margin-top: 0; }
+.room-layout-single .timeline-card .detail-section h3 { display: none; }
+.room-layout-single .timeline-card .field-hint { display: none; }
+.room-layout-single .timeline-card .inline-reason { margin-top: 0; }
+.room-layout-single .timeline-card .btn-danger-soft { border-radius: 999px; }
 .action-card, .ledger-card, .timeline-card { border-radius: 18px; border-color: var(--line); }
 .action-card { padding: 22px; }
 .action-card-primary { border-color: var(--line); box-shadow: none; }
@@ -1579,6 +1602,7 @@ body { background: var(--bg); color: var(--ink); font-size: 15px; }
   .progress-steps { gap: 5px; margin-top: 17px; }
   .progress-step .step-label { font-size: 9.5px; }
   .room-layout { grid-template-columns: 1fr; }
+  .room-layout-single { margin-top: 10px; }
   .room-side { gap: 10px; }
   .action-card, .ledger-card, .timeline-card { border-radius: 17px; padding: 16px; }
 }

@@ -1367,7 +1367,7 @@
     const gateDesc = $("#room-gate-desc");
     if (gateDesc) {
       gateDesc.textContent = code
-        ? "Bạn đang mở link mời vào phòng. Nhấn “Vào phòng” để nhận vai trò còn trống. Nếu bạn đã là thành viên, hệ thống sẽ đưa bạn về đúng vai trò của bạn."
+        ? "Mở link mời vào phòng để nhận vai trò còn trống."
         : "Mã phòng gồm 8 ký tự chữ và số.";
     }
     const err = $("#room-gate-error");
@@ -2280,10 +2280,6 @@
             <label for="set-amount-value">Số tiền (10.000đ – 10.000.000đ)</label>
             <input id="set-amount-value" type="text" inputmode="numeric" autocomplete="off" data-draft="amount-value" data-money="1" value="${esc(amountDisplay)}" placeholder="Ví dụ: 500.000">
           </div>
-          <div class="field">
-            <label for="set-amount-desc">Mô tả giao dịch (không bắt buộc)</label>
-            <input id="set-amount-desc" type="text" maxlength="200" autocomplete="off" data-draft="amount-desc" value="${esc(draftVal("amount-desc", room.desc || ""))}" placeholder="Ví dụ: tài khoản game, thiết kế logo...">
-          </div>
           <p class="field-hint" id="set-amount-hint">${room.amount ? `Giá trước: ${esc(formatVnd(room.amount))}. ` : ""}Phí sẽ cộng vào tổng người mua trả.</p>
           <div class="btn-row">
             <button class="btn btn-primary" type="button" data-room-action="set_amount">Gửi số tiền cho người mua</button>
@@ -2752,18 +2748,13 @@
     </section>`;
 
     const holdCard = ["amount_review", "awaiting_payment"].includes(room.status) ? holdCardHtml(room, role) : "";
-    const transaction = `<div class="room-layout">
+    const transaction = `<div class="room-layout room-layout-single">
       <div class="room-primary">
         ${flash}
         ${actionCardsHtml(room, role)}
         ${holdCard}
-      </div>
-      <aside class="room-side">
-        ${ledgerCardHtml(room, role)}
-        ${peopleCardHtml(room, role)}
-        ${timelineCardHtml(room)}
         ${optionsCardHtml(room, role)}
-      </aside>
+      </div>
     </div>`;
     const chat = chatViewHtml(room, role);
     const tabs = `<div class="room-navigation">
