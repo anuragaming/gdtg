@@ -1328,22 +1328,22 @@ input:disabled, select:disabled, textarea:disabled { background: var(--surface-2
 
 /* ---------- Minimal product direction ---------- */
 :root {
-  --bg: #fbfbf9;
-  --bg-2: #f4f4f1;
+  --bg: #f7faff;
+  --bg-2: #f0f5fc;
   --surface: #ffffff;
-  --surface-2: #f6f6f4;
-  --surface-3: #efefec;
-  --ink: #171716;
-  --ink-2: #4d4c48;
-  --ink-3: #898782;
-  --line: #e9e8e4;
-  --line-strong: #d7d6d0;
-  --dark: #171716;
-  --dark-hover: #353431;
-  --accent: #171716;
-  --accent-strong: #171716;
-  --accent-soft: #f1f1ef;
-  --accent-line: #deddd8;
+  --surface-2: #f2f6fc;
+  --surface-3: #e8f0fa;
+  --ink: #10233f;
+  --ink-2: #40536d;
+  --ink-3: #71839c;
+  --line: #dce6f2;
+  --line-strong: #c1d1e5;
+  --dark: #155ac9;
+  --dark-hover: #10469d;
+  --accent: #2169d5;
+  --accent-strong: #1555b2;
+  --accent-soft: #eaf3ff;
+  --accent-line: #c4dcfb;
   --positive: #23875c;
   --positive-soft: #edf7f1;
   --positive-line: #c6e6d4;
@@ -1351,9 +1351,9 @@ input:disabled, select:disabled, textarea:disabled { background: var(--surface-2
   --warning-soft: #fff8d9;
   --warning-line: #f0df9b;
   --shadow-xs: none;
-  --shadow-sm: 0 1px 2px rgba(23, 23, 22, 0.04);
-  --shadow-card: 0 1px 2px rgba(23, 23, 22, 0.04);
-  --shadow-pop: 0 18px 50px -20px rgba(23, 23, 22, 0.22);
+  --shadow-sm: 0 1px 2px rgba(16, 35, 63, 0.05);
+  --shadow-card: 0 1px 3px rgba(16, 35, 63, 0.07);
+  --shadow-pop: 0 18px 50px -20px rgba(16, 35, 63, 0.22);
 }
 
 body { background: var(--bg); color: var(--ink); font-size: 15px; }
@@ -1763,6 +1763,16 @@ body { background: var(--bg); color: var(--ink); font-size: 15px; }
 .room-main .btn-danger-soft { background: #fff1ef; border-color: #f2d0cb; color: #ad3e35; }
 .room-main .btn-danger-soft:hover { background: #ffe7e3; border-color: #eebbb4; }
 .room-hero-actions .btn { border-radius: 999px; }
+
+/* Blue brand accents for the product shell and room navigation. */
+.site-header,
+.app-header { background: rgba(247, 250, 255, 0.96); }
+.site-header.is-scrolled { background: rgba(247, 250, 255, 0.99); }
+.room-tab.is-active {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  box-shadow: 0 1px 4px rgba(21, 85, 178, 0.12);
+}
 
 @media (max-width: 760px) {
   .room-main .btn {
