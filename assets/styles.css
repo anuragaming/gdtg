@@ -1651,44 +1651,44 @@ body { background: var(--bg); color: var(--ink); font-size: 15px; }
 
 /* Mobile menu: one clear row per destination/action. */
 @media (max-width: 760px) {
-  :root { --header-h: 78px; }
+  :root { --header-h: 68px; }
 
   .home-header .header-inner {
     width: calc(100% - 32px);
     min-height: var(--header-h);
   }
   .home-header .brand {
-    gap: 10px;
-    font-size: 25px;
+    gap: 8px;
+    font-size: 21px;
     font-weight: 600;
     letter-spacing: -0.04em;
   }
-  .home-header .brand-mark { width: 32px; height: 32px; }
+  .home-header .brand-mark { width: 28px; height: 28px; }
   .header-primary-actions .js-scroll-create {
-    min-height: 56px;
-    padding: 0 22px;
-    border-radius: 16px;
-    font-size: 17px;
+    min-height: 48px;
+    padding: 0 18px;
+    border-radius: 14px;
+    font-size: 15px;
     font-weight: 600;
   }
   .menu-toggle {
-    width: 56px;
-    height: 56px;
+    width: 48px;
+    height: 48px;
     border-radius: 50%;
     border-color: var(--line-strong);
     background: var(--surface);
   }
-  .menu-toggle .icon { width: 26px; height: 26px; }
+  .menu-toggle .icon { width: 22px; height: 22px; }
 
   .mobile-menu {
     left: 12px;
     right: 12px;
-    top: calc(var(--header-h) + 10px);
+    top: calc(var(--header-h) + 8px);
     max-height: calc(100svh - var(--header-h) - 22px);
     overflow-y: auto;
-    padding: 28px 20px 22px;
+    padding: 20px 16px 18px;
     border: 1px solid var(--line);
-    border-radius: 28px;
+    border-radius: 24px;
     background: var(--surface);
     box-shadow: 0 20px 48px -22px rgba(23, 23, 22, 0.25);
   }
@@ -1696,12 +1696,12 @@ body { background: var(--bg); color: var(--ink); font-size: 15px; }
   .mobile-nav a {
     display: flex;
     align-items: center;
-    height: 76px;
-    min-height: 76px;
-    padding: 0 12px;
+    height: 60px;
+    min-height: 60px;
+    padding: 0 10px;
     border-bottom: 1px solid var(--line);
     color: var(--ink);
-    font-size: 22px;
+    font-size: 18px;
     font-weight: 500;
     line-height: 1;
     white-space: nowrap;
@@ -1710,8 +1710,8 @@ body { background: var(--bg); color: var(--ink); font-size: 15px; }
   .mobile-actions {
     display: grid;
     grid-template-columns: 1.35fr 1fr;
-    gap: 10px;
-    margin-top: 22px;
+    gap: 8px;
+    margin-top: 20px;
     padding-top: 0;
     border-top: 0;
   }
@@ -1720,10 +1720,10 @@ body { background: var(--bg); color: var(--ink); font-size: 15px; }
     align-items: center;
     justify-content: center;
     width: 100%;
-    min-height: 54px;
+    min-height: 50px;
     padding: 10px 14px;
     border-radius: 999px;
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 500;
     white-space: nowrap;
   }
@@ -1746,10 +1746,10 @@ body { background: var(--bg); color: var(--ink); font-size: 15px; }
 
 @media (max-width: 460px) {
   .home-header .header-inner { width: calc(100% - 24px); }
-  .home-header .brand { font-size: 23px; }
-  .header-primary-actions .js-scroll-create { padding-inline: 17px; font-size: 16px; }
-  .mobile-menu { left: 10px; right: 10px; padding-inline: 18px; }
-  .mobile-nav a { height: 70px; min-height: 70px; font-size: 20px; }
+  .home-header .brand { font-size: 20px; }
+  .header-primary-actions .js-scroll-create { padding-inline: 15px; font-size: 14px; }
+  .mobile-menu { left: 10px; right: 10px; padding-inline: 16px; }
+  .mobile-nav a { height: 56px; min-height: 56px; font-size: 17px; }
   .mobile-actions { gap: 8px; }
-  .mobile-actions .btn { min-height: 52px; padding-inline: 12px; font-size: 15px; }
+  .mobile-actions .btn { min-height: 48px; padding-inline: 10px; font-size: 14px; }
 }
