@@ -1731,10 +1731,10 @@ body { background: var(--bg); color: var(--ink); font-size: 15px; }
   .mobile-actions .js-open-join { grid-column: 2; grid-row: 1; }
   .mobile-actions .js-auth-login,
   .mobile-actions .js-auth-chip {
-    grid-column: 1;
+    grid-column: 1 / -1;
     grid-row: 2;
-    justify-content: flex-start;
-    text-align: left;
+    justify-content: center;
+    text-align: center;
     background: var(--surface);
     border-color: var(--line-strong);
   }
