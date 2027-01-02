@@ -47,13 +47,17 @@
         </nav>
 
         <div class="header-actions">
-          <button class="btn btn-ghost btn-sm js-auth-login" type="button">Đăng nhập</button>
-          <button class="btn btn-ghost btn-sm js-auth-chip" type="button" hidden>
-            <span class="avatar-dot" aria-hidden="true"></span>
-            <span class="js-auth-name">Tài khoản</span>
-          </button>
-          <button class="btn btn-secondary btn-sm js-open-join" type="button">Vào phòng</button>
-          <button class="btn btn-primary btn-sm js-scroll-create" type="button">Tạo phòng</button>
+          <div class="header-primary-actions">
+            <button class="btn btn-primary btn-sm js-scroll-create" type="button">Tạo phòng</button>
+            <button class="btn btn-secondary btn-sm js-open-join" type="button">Vào phòng</button>
+          </div>
+          <div class="header-account-actions">
+            <button class="btn btn-ghost btn-sm js-auth-login" type="button">Đăng nhập</button>
+            <button class="btn btn-ghost btn-sm js-auth-chip" type="button" hidden>
+              <span class="avatar-dot" aria-hidden="true"></span>
+              <span class="js-auth-name">Tài khoản</span>
+            </button>
+          </div>
           <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="Mở menu">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
           </button>
